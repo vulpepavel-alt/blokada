@@ -291,7 +291,7 @@ function ranesteBot(bot, daune, cap) {
     bot.materiale.forEach((m) => m.emissive.setHex(0x000000));
     jucator.ucideri++;
     jucator.scor += cap ? 150 : 100;
-    adaugaKill('TU', bot.nume, cap, bot.culoare);
+    adaugaKill('YOU', bot.nume, cap, bot.culoare);
     arataPuncte(cap ? '+150 HEADSHOT' : '+100');
     sunet('ucis');
     return true;

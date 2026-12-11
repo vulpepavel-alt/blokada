@@ -37,7 +37,7 @@ document.addEventListener('pointerlockchange', () => {
     // ai apăsat ESC: pauză
     jocActiv = false;
     meniu.style.display = 'flex';
-    butonJoaca.textContent = 'CONTINUĂ';
+    butonJoaca.textContent = 'CONTINUE';
     el('randMulti').style.display = 'none'; // nu mai poți schimba camera în timpul jocului
     mouseApasat = false;
     vreaZoom = false;
@@ -59,9 +59,9 @@ function numeAles() {
 function cameraGata() {
   el('randMulti').style.display = 'none';
   inputNume.disabled = true;
-  butonJoaca.textContent = 'JOACĂ';
-  if (retea.mod === 'gazda') setStare(`Camera ta: <b>${retea.cod}</b> &nbsp;trimite codul prietenilor`);
-  else setStare(`Ești în camera <b>${retea.cod}</b>`);
+  butonJoaca.textContent = 'PLAY';
+  if (retea.mod === 'gazda') setStare(`Your room: <b>${retea.cod}</b> &nbsp;send this code to your friends`);
+  else setStare(`You are in room <b>${retea.cod}</b>`);
 }
 
 el('butonCreeaza').addEventListener('click', () => {
@@ -71,7 +71,7 @@ el('butonCreeaza').addEventListener('click', () => {
 
 el('butonIntra').addEventListener('click', () => {
   const cod = el('codCamera').value.toUpperCase().replace(/[^A-Z]/g, '');
-  if (cod.length !== 5) return setStare('Scrie codul camerei (5 litere).');
+  if (cod.length !== 5) return setStare('Type the room code (5 letters).');
   pornesteAudio();
   intraInCamera(numeAles(), cod, cameraGata);
 });

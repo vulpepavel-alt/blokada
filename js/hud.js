@@ -44,7 +44,7 @@ function actualizeazaHUD(dt) {
   hud.munitie.innerHTML = `${s.munitie}<span> / ${a.incarcator}</span>`;
   hud.numeArma.textContent = a.nume;
   sloturi.forEach((d, i) => d.classList.toggle('activ', i === armaCurenta));
-  hud.scor.innerHTML = `<b>${jucator.ucideri}</b> UCIDERI &nbsp;·&nbsp; <b>${jucator.morti}</b> MORȚI &nbsp;·&nbsp; <b>${jucator.scor}</b> PUNCTE`;
+  hud.scor.innerHTML = `<b>${jucator.ucideri}</b> KILLS &nbsp;·&nbsp; <b>${jucator.morti}</b> DEATHS &nbsp;·&nbsp; <b>${jucator.scor}</b> POINTS`;
   hud.reincarcare.style.display = seReincarca ? 'block' : 'none';
 
   // ținta se deschide când gloanțele se împrăștie mai mult
@@ -79,7 +79,7 @@ function efectDaune() {
 function spanColorat(text, culoare) {
   const s = document.createElement('span');
   s.textContent = text;
-  s.style.color = text === 'TU' ? '#f2a541' : '#' + new THREE.Color(culoare).getHexString();
+  s.style.color = text === 'YOU' ? '#f2a541' : '#' + new THREE.Color(culoare).getHexString();
   return s;
 }
 
@@ -119,14 +119,14 @@ function actualizeazaClasament(dt) {
   timpClasament = 0.25;
   panou.style.display = 'block';
 
-  const randuri = [{ nume: retea.nume + ' (tu)', culoare: retea.culoare, k: jucator.ucideri, d: jucator.morti, eu: true }];
+  const randuri = [{ nume: retea.nume + ' (you)', culoare: retea.culoare, k: jucator.ucideri, d: jucator.morti, eu: true }];
   for (const j of retea.jucatori.values()) randuri.push({ nume: j.nume, culoare: j.culoare, k: j.ucideri, d: j.morti });
   randuri.sort((a, b) => b.k - a.k || a.d - b.d);
 
   panou.textContent = '';
   const titlu = document.createElement('div');
   titlu.className = 'titluClasament';
-  titlu.textContent = 'CAMERA ' + retea.cod;
+  titlu.textContent = 'ROOM ' + retea.cod;
   panou.appendChild(titlu);
   for (const r of randuri) {
     const rand = document.createElement('div');
@@ -149,7 +149,7 @@ function arataPuncte(text) {
 }
 
 function arataMoarte(numeUcigas) {
-  hud.ucigas.textContent = numeUcigas ? `Ai fost eliminat de ${numeUcigas}` : 'Ai căzut din hartă';
+  hud.ucigas.textContent = numeUcigas ? `Eliminated by ${numeUcigas}` : 'You fell off the map';
   hud.moarte.style.display = 'flex';
 }
 

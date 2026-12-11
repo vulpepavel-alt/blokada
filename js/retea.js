@@ -22,7 +22,7 @@ const retea = {
   conexiuni: new Map(),   // (doar la gazdă) id → conexiunea cu acel client
   gazda: null,            // (doar la client) conexiunea cu gazda
   idMeu: 'gazda',
-  nume: 'Jucător',
+  nume: 'Player',
   culoare: 0xf2a541,
   cod: '',
   jucatori: new Map(),    // id → ceilalți jucători (cum îi vedem noi)
@@ -32,7 +32,7 @@ const retea = {
 // ---------- mici ajutoare ----------
 // Nu avem încredere oarbă în ce vine pe rețea: curățăm numele și numerele.
 function curataNume(n) {
-  return String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Jucător';
+  return String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Player';
 }
 function numar(v) { return Number.isFinite(v) ? v : 0; }
 function vectorDin(a) {
@@ -50,7 +50,7 @@ function genereazaCod() {
 }
 
 function numeDupaId(id) {
-  if (id === retea.idMeu) return 'TU';
+  if (id === retea.idMeu) return 'YOU';
   const j = retea.jucatori.get(id);
   return j ? j.nume : '?';
 }
@@ -64,10 +64,10 @@ function culoareDupaId(id) {
 // GAZDA: creează camera
 // ============================================================
 function creeazaCamera(nume, cand) {
-  if (typeof Peer === 'undefined') return setStare('Nu pot încărca multiplayer-ul. Ai internet?');
+  if (typeof Peer === 'undefined') return setStare('Could not load multiplayer. Are you online?');
   retea.nume = curataNume(nume);
   retea.cod = genereazaCod();
-  setStare('Se creează camera...');
+  setStare('Creating room...');
 
   const peer = new Peer(PREFIX_CAMERA + retea.cod);
   retea.peer = peer;
@@ -90,7 +90,7 @@ function creeazaCamera(nume, cand) {
 
   peer.on('error', (e) => {
     if (e.type === 'unavailable-id') { peer.destroy(); creeazaCamera(nume, cand); } // codul era luat, încercăm altul
-    else setStare('Eroare de conexiune: ' + e.type);
+    else setStare('Connection error: ' + e.type);
   });
 }
 
@@ -102,8 +102,8 @@ function laMesajGazda(id, m) {
       const j = obtineJucator(id, curataNume(m.nume), culoare);
       const conn = retea.conexiuni.get(id);
       if (conn) conn.send({ t: 'bun', id, culoare });
-      mesajSistem(`${j.nume} a intrat în cameră`);
-      trimiteLaToti({ t: 'sistem', text: `${j.nume} a intrat în cameră` }, id);
+      mesajSistem(`${j.nume} joined the room`);
+      trimiteLaToti({ t: 'sistem', text: `${j.nume} joined the room` }, id);
       break;
     }
     case 's': {
@@ -139,8 +139,8 @@ function jucatorIesit(id) {
   retea.conexiuni.delete(id);
   const j = retea.jucatori.get(id);
   if (!j) return;
-  mesajSistem(`${j.nume} a ieșit`);
-  trimiteLaToti({ t: 'sistem', text: `${j.nume} a ieșit` });
+  mesajSistem(`${j.nume} left`);
+  trimiteLaToti({ t: 'sistem', text: `${j.nume} left` });
   stergeJucator(id);
 }
 
@@ -148,10 +148,10 @@ function jucatorIesit(id) {
 // CLIENT: intră într-o cameră
 // ============================================================
 function intraInCamera(nume, cod, cand) {
-  if (typeof Peer === 'undefined') return setStare('Nu pot încărca multiplayer-ul. Ai internet?');
+  if (typeof Peer === 'undefined') return setStare('Could not load multiplayer. Are you online?');
   retea.nume = curataNume(nume);
   retea.cod = String(cod).toUpperCase().replace(/[^A-Z]/g, '');
-  setStare('Mă conectez...');
+  setStare('Connecting...');
 
   const peer = new Peer();
   retea.peer = peer;
@@ -163,7 +163,7 @@ function intraInCamera(nume, cod, cand) {
     conn.on('close', gazdaIesita);
   });
   peer.on('error', (e) => {
-    setStare(e.type === 'peer-unavailable' ? 'Nu există nicio cameră cu codul ăsta.' : 'Eroare de conexiune: ' + e.type);
+    setStare(e.type === 'peer-unavailable' ? 'No room exists with that code.' : 'Connection error: ' + e.type);
   });
 }
 
@@ -203,7 +203,7 @@ function gazdaIesita() {
   for (const id of [...retea.jucatori.keys()]) stergeJucator(id);
   retea.mod = 'singur';
   if (document.pointerLockElement) document.exitPointerLock();
-  setStare('Gazda a închis camera. Apasă F5 ca să începi din nou.');
+  setStare('The host closed the room. Press F5 to start again.');
 }
 
 // ============================================================
@@ -309,7 +309,7 @@ function anuntaMoarte(ucigas) {
 function laMoarteRetea(m) {
   const victima = numeDupaId(m.id);
   if (!m.ucigas) {
-    mesajSistem(`${victima === 'TU' ? 'Ai' : victima + ' a'} căzut din hartă`);
+    mesajSistem(`${victima === 'YOU' ? 'You' : victima} fell off the map`);
     return;
   }
   adaugaKill(numeDupaId(m.ucigas), victima, m.cap, culoareDupaId(m.ucigas), culoareDupaId(m.id));

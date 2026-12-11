@@ -164,7 +164,7 @@ function moareJucator(ucigas) {
   jucator.morti++;
   arataMoarte(ucigas ? ucigas.nume : null);
   if (retea.mod === 'singur') {
-    if (ucigas) adaugaKill(ucigas.nume, 'TU', false, ucigas.culoare);
+    if (ucigas) adaugaKill(ucigas.nume, 'YOU', false, ucigas.culoare);
   } else {
     anuntaMoarte(ucigas); // în multiplayer, le spunem și celorlalți
   }

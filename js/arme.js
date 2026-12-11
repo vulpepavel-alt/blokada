@@ -6,7 +6,7 @@
 
 const ARME = [
   {
-    nume: 'PUȘCĂ',
+    nume: 'RIFLE',
     model: modelPusca,
     cadenta: 0.095,           // secunde între gloanțe
     daune: 20,
@@ -22,7 +22,7 @@ const ARME = [
     sunet: 'pusca',
   },
   {
-    nume: 'LUNETĂ',
+    nume: 'SNIPER',
     model: modelLuneta,
     cadenta: 0.9,
     daune: 90,
@@ -40,7 +40,7 @@ const ARME = [
     sunet: 'luneta',
   },
   {
-    nume: 'MITRALIERĂ',
+    nume: 'SMG',
     model: modelMitraliera,
     cadenta: 0.065,           // trage foarte repede...
     daune: 14,                // ...dar fiecare glonț face mai puține daune
@@ -56,7 +56,7 @@ const ARME = [
     sunet: 'mitraliera',
   },
   {
-    nume: 'PUȘCĂ CU ALICE',
+    nume: 'SHOTGUN',
     model: modelAlice,
     cadenta: 0.75,
     daune: 14,                // daune PE FIECARE alică

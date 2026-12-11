@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>BLOKADA</title>
@@ -10,27 +10,27 @@
   <!-- ===== MENIUL DE START / PAUZĂ ===== -->
   <div id="meniu">
     <div class="logo">BLOKADA</div>
-    <div class="subtitlu">arenă · boți · reflexe</div>
-    <input id="numeJucator" maxlength="14" placeholder="Numele tău" autocomplete="off">
-    <button id="butonJoaca">JOACĂ SINGUR</button>
+    <div class="subtitlu">arena · bots · reflexes</div>
+    <input id="numeJucator" maxlength="14" placeholder="Your name" autocomplete="off">
+    <button id="butonJoaca">PLAY SOLO</button>
     <div id="randMulti">
-      <button id="butonCreeaza" class="secundar">CREEAZĂ CAMERĂ</button>
-      <span class="sau">sau</span>
-      <input id="codCamera" maxlength="5" placeholder="COD" autocomplete="off">
-      <button id="butonIntra" class="secundar">INTRĂ</button>
+      <button id="butonCreeaza" class="secundar">CREATE ROOM</button>
+      <span class="sau">or</span>
+      <input id="codCamera" maxlength="5" placeholder="CODE" autocomplete="off">
+      <button id="butonIntra" class="secundar">JOIN</button>
     </div>
     <div id="stareRetea"></div>
     <div class="controale">
-      <div><kbd>W A S D</kbd> mers</div>
-      <div><kbd>SPACE</kbd> săritură</div>
-      <div><kbd>SHIFT</kbd> ghemuit / alunecare</div>
-      <div><kbd>CLICK</kbd> trage</div>
-      <div><kbd>CLICK DREAPTA</kbd> țintește</div>
-      <div><kbd>R</kbd> reîncarcă</div>
-      <div><kbd>1 – 5 / Q / ROTIȚĂ</kbd> schimbă arma</div>
-      <div><kbd>ESC</kbd> pauză</div>
+      <div><kbd>W A S D</kbd> move</div>
+      <div><kbd>SPACE</kbd> jump</div>
+      <div><kbd>SHIFT</kbd> crouch / slide</div>
+      <div><kbd>CLICK</kbd> shoot</div>
+      <div><kbd>RIGHT CLICK</kbd> aim</div>
+      <div><kbd>R</kbd> reload</div>
+      <div><kbd>1 – 5 / Q / WHEEL</kbd> switch weapon</div>
+      <div><kbd>ESC</kbd> pause</div>
     </div>
-    <label class="setare">Sensibilitate mouse
+    <label class="setare">Mouse sensitivity
       <input type="range" id="sensibilitate" min="1" max="10" step="0.5" value="5">
     </label>
   </div>
@@ -41,7 +41,7 @@
     <div id="luneta"><div class="fir orizontal"></div><div class="fir vertical"></div></div>
     <div id="tinta"><i class="sus"></i><i class="jos"></i><i class="stanga"></i><i class="dreapta"></i><i class="punct"></i></div>
     <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
-    <div id="reincarcare">REÎNCARC...</div>
+    <div id="reincarcare">RELOADING...</div>
     <div id="puncte"></div>
     <div id="scor"></div>
     <div id="killfeed"></div>
@@ -56,9 +56,9 @@
       <div id="munitie"></div>
     </div>
     <div id="moarte">
-      <div class="mare">ELIMINAT</div>
+      <div class="mare">ELIMINATED</div>
       <div id="ucigas"></div>
-      <div class="mic">Reapari în câteva secunde...</div>
+      <div class="mic">Respawning in a few seconds...</div>
     </div>
   </div>
 
