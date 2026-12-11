@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>BLOKADA</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===== MENIUL DE START / PAUZĂ ===== -->
+  <div id="meniu">
+    <div class="logo">BLOKADA</div>
+    <div class="subtitlu">arenă · boți · reflexe</div>
+    <input id="numeJucator" maxlength="14" placeholder="Numele tău" autocomplete="off">
+    <button id="butonJoaca">JOACĂ SINGUR</button>
+    <div id="randMulti">
+      <button id="butonCreeaza" class="secundar">CREEAZĂ CAMERĂ</button>
+      <span class="sau">sau</span>
+      <input id="codCamera" maxlength="5" placeholder="COD" autocomplete="off">
+      <button id="butonIntra" class="secundar">INTRĂ</button>
+    </div>
+    <div id="stareRetea"></div>
+    <div class="controale">
+      <div><kbd>W A S D</kbd> mers</div>
+      <div><kbd>SPACE</kbd> săritură</div>
+      <div><kbd>SHIFT</kbd> ghemuit / alunecare</div>
+      <div><kbd>CLICK</kbd> trage</div>
+      <div><kbd>CLICK DREAPTA</kbd> țintește</div>
+      <div><kbd>R</kbd> reîncarcă</div>
+      <div><kbd>1 – 5 / Q / ROTIȚĂ</kbd> schimbă arma</div>
+      <div><kbd>ESC</kbd> pauză</div>
+    </div>
+    <label class="setare">Sensibilitate mouse
+      <input type="range" id="sensibilitate" min="1" max="10" step="0.5" value="5">
+    </label>
+  </div>
+
+  <!-- ===== HUD: tot ce vezi peste joc ===== -->
+  <div id="hud">
+    <div id="daune"></div>
+    <div id="luneta"><div class="fir orizontal"></div><div class="fir vertical"></div></div>
+    <div id="tinta"><i class="sus"></i><i class="jos"></i><i class="stanga"></i><i class="dreapta"></i><i class="punct"></i></div>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+    <div id="reincarcare">REÎNCARC...</div>
+    <div id="puncte"></div>
+    <div id="scor"></div>
+    <div id="killfeed"></div>
+    <div id="clasament"></div>
+    <div id="panouViata">
+      <div id="viataNr">100</div>
+      <div class="bara"><div id="viataBara"></div></div>
+    </div>
+    <div id="sloturi"></div>
+    <div id="panouArma">
+      <div id="numeArma"></div>
+      <div id="munitie"></div>
+    </div>
+    <div id="moarte">
+      <div class="mare">ELIMINAT</div>
+      <div id="ucigas"></div>
+      <div class="mic">Reapari în câteva secunde...</div>
+    </div>
+  </div>
+
+  <!-- Three.js = biblioteca care ne ajută să desenăm în 3D -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <!-- PeerJS = biblioteca care leagă browserele între ele, pentru multiplayer -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <!-- Codul nostru, în ordinea în care trebuie citit -->
+  <script src="js/setari.js"></script>
+  <script src="js/sunete.js"></script>
+  <script src="js/lume.js"></script>
+  <script src="js/fizica.js"></script>
+  <script src="js/efecte.js"></script>
+  <script src="js/jucator.js"></script>
+  <script src="js/arme.js"></script>
+  <script src="js/boti.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/retea.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

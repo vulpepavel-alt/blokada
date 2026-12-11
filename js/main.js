@@ -1,0 +1,121 @@
+// ============================================================
+// MAIN.JS — pornește jocul și rulează "bucla jocului"
+// Bucla = o funcție care se repetă de ~60 de ori pe secundă:
+//   1. citește ce apeși  2. mută lucrurile  3. desenează
+// ============================================================
+
+let jocActiv = false; // true = te joci, false = ești în meniu
+let aInceput = false; // ai apăsat măcar o dată pe JOACĂ?
+let timpMeniu = 0;
+const ceas = new THREE.Clock();
+
+const meniu = el('meniu');
+const butonJoaca = el('butonJoaca');
+
+construiesteHarta();
+creeazaBoti();
+reapareJucator();
+
+// Click pe JOACĂ: "prindem" mouse-ul în joc
+butonJoaca.addEventListener('click', () => {
+  pornesteAudio();
+  const p = document.body.requestPointerLock();
+  if (p && p.catch) p.catch(() => {}); // uneori browserul cere să aștepți o secundă
+});
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) {
+    jocActiv = true;
+    meniu.style.display = 'none';
+    hud.radacina.style.display = 'block';
+    if (!aInceput) {
+      aInceput = true;
+      reapareJucator();
+    }
+    ceas.getDelta();
+  } else {
+    // ai apăsat ESC: pauză
+    jocActiv = false;
+    meniu.style.display = 'flex';
+    butonJoaca.textContent = 'CONTINUĂ';
+    el('randMulti').style.display = 'none'; // nu mai poți schimba camera în timpul jocului
+    mouseApasat = false;
+    vreaZoom = false;
+    for (const k in taste) taste[k] = false;
+  }
+});
+
+// ---------- Multiplayer ----------
+const inputNume = el('numeJucator');
+inputNume.value = localStorage.getItem('blokada-nume') || '';
+
+function numeAles() {
+  const n = curataNume(inputNume.value);
+  localStorage.setItem('blokada-nume', n); // îl ținem minte pentru data viitoare
+  return n;
+}
+
+// Se apelează când camera e gata (ai creat-o sau ai intrat în ea)
+function cameraGata() {
+  el('randMulti').style.display = 'none';
+  inputNume.disabled = true;
+  butonJoaca.textContent = 'JOACĂ';
+  if (retea.mod === 'gazda') setStare(`Camera ta: <b>${retea.cod}</b> &nbsp;trimite codul prietenilor`);
+  else setStare(`Ești în camera <b>${retea.cod}</b>`);
+}
+
+el('butonCreeaza').addEventListener('click', () => {
+  pornesteAudio();
+  creeazaCamera(numeAles(), cameraGata);
+});
+
+el('butonIntra').addEventListener('click', () => {
+  const cod = el('codCamera').value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (cod.length !== 5) return setStare('Scrie codul camerei (5 litere).');
+  pornesteAudio();
+  intraInCamera(numeAles(), cod, cameraGata);
+});
+
+el('sensibilitate').addEventListener('input', (e) => {
+  SETARI.mouse.sensibilitate = Number(e.target.value) * 0.00044;
+});
+
+function bucla() {
+  requestAnimationFrame(bucla);
+  const dt = Math.min(ceas.getDelta(), 0.05);
+
+  if (jocActiv) {
+    timpJoc += dt;
+    actualizeazaJucator(dt);
+    actualizeazaArme(dt);
+    actualizeazaBoti(dt, true);
+    actualizeazaEfecte(dt);
+    actualizeazaHUD(dt);
+    actualizeazaClasament(dt);
+  } else if (!aInceput) {
+    // în meniu: camera se rotește încet în jurul hărții, boții se plimbă
+    timpMeniu += dt;
+    timpJoc += dt;
+    actualizeazaBoti(dt, false);
+    actualizeazaEfecte(dt);
+    camera.position.set(Math.sin(timpMeniu * 0.08) * 38, 16, Math.cos(timpMeniu * 0.08) * 38);
+    camera.lookAt(0, 2, 0);
+  }
+
+  actualizeazaJucatoriRetea(dt); // prietenii se mișcă și când ești în pauză
+
+  randare.clear();
+  randare.render(scena, camera);
+  randare.clearDepth();
+  if (aInceput) randare.render(scenaArma, cameraArma);
+}
+bucla();
+
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  randare.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  cameraArma.aspect = w / h;
+  cameraArma.updateProjectionMatrix();
+});
