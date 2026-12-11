@@ -15,8 +15,9 @@ const jucator = {
   inclinare: 0,
   ochi: SETARI.jucator.ochi,
   viata: SETARI.jucator.viataMax,
+  viataMax: SETARI.jucator.viataMax, // depinde de clasă
   mort: false,
-  timpDeLaDaune: 99,
+  timpDeLaLupta: 99,          // secunde de când ai lovit sau ai fost lovit ultima oară
   ucideri: 0,
   morti: 0,
   scor: 0,
@@ -84,6 +85,7 @@ function actualizeazaJucator(dt) {
   let viteza = jucator.ghemuit ? S.vitezaGhemuit : S.viteza;
   viteza *= 1 - 0.4 * zoomProcent; // mergi mai încet când țintești
   viteza *= ARME[armaCurenta].viteza; // armele grele te încetinesc
+  viteza *= CLASE[clasaCurenta].viteza; // unele clase sunt mai rapide
 
   if (jucator.peSol) {
     if (jucator.alunecare > 0) {
@@ -115,11 +117,15 @@ function actualizeazaJucator(dt) {
   jucator.inclinare += (inclinareTinta - jucator.inclinare) * Math.min(1, dt * 10);
   actualizeazaCamera();
 
-  // 6. Te vindeci singur dacă nu ai mai fost lovit de ceva timp
-  jucator.timpDeLaDaune += dt;
-  if (jucator.timpDeLaDaune > S.regenerareDupa && jucator.viata < S.viataMax) {
-    jucator.viata = Math.min(S.viataMax, jucator.viata + S.regenerarePeSecunda * dt);
+  // 6. Te vindeci singur dacă n-ai fost în luptă (nici lovit, nici n-ai lovit) de 10 secunde
+  jucator.timpDeLaLupta += dt;
+  if (seRegenereaza()) {
+    jucator.viata = Math.min(jucator.viataMax, jucator.viata + S.regenerarePeSecunda * dt);
   }
+}
+
+function seRegenereaza() {
+  return !jucator.mort && jucator.timpDeLaLupta > SETARI.jucator.regenerareDupa && jucator.viata < jucator.viataMax;
 }
 
 function accelereaza(dir, viteza, pas, peSol) {
@@ -151,7 +157,7 @@ function actualizeazaCamera() {
 function ranesteJucator(daune, bot) {
   if (jucator.mort) return;
   jucator.viata -= daune;
-  jucator.timpDeLaDaune = 0;
+  jucator.timpDeLaLupta = 0;
   efectDaune();
   sunet('durere');
   if (jucator.viata <= 0) moareJucator(bot);
@@ -164,7 +170,10 @@ function moareJucator(ucigas) {
   jucator.morti++;
   arataMoarte(ucigas ? ucigas.nume : null);
   if (retea.mod === 'singur') {
-    if (ucigas) adaugaKill(ucigas.nume, 'YOU', false, ucigas.culoare);
+    if (ucigas) {
+      adaugaKill(ucigas.nume, 'YOU', false, ucigas.culoare);
+      ucigas.ucideri++; // botul primește un punct în clasament
+    }
   } else {
     anuntaMoarte(ucigas); // în multiplayer, le spunem și celorlalți
   }
@@ -186,9 +195,10 @@ function reapareJucator() {
   }
 
   const S = SETARI.jucator;
+  aplicaClasa(); // dacă ai ales altă clasă, acum o primești
   jucator.poz.copy(celMaiBun);
   jucator.vel.set(0, 0, 0);
-  jucator.viata = S.viataMax;
+  jucator.viata = jucator.viataMax;
   jucator.mort = false;
   jucator.ghemuit = false;
   jucator.inaltime = S.inaltime;
@@ -197,7 +207,7 @@ function reapareJucator() {
   jucator.inclinare = 0;
   jucator.yaw = Math.atan2(celMaiBun.x, celMaiBun.z); // privim spre centrul hărții
   jucator.pitch = 0;
-  jucator.timpDeLaDaune = 99;
+  jucator.timpDeLaLupta = 99;
   reseteazaArme();
   ascundeMoarte();
   actualizeazaCamera();

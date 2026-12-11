@@ -15,32 +15,89 @@ canvas { display: block; }
 /* ============ MENIU ============ */
 #meniu {
   position: fixed; inset: 0; z-index: 10;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 18px;
-  background: radial-gradient(ellipse at center, rgba(25, 18, 40, 0.25), rgba(12, 8, 24, 0.85));
+  display: flex; align-items: center; justify-content: center;
+  gap: 36px; padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(20, 40, 30, 0.15), rgba(10, 20, 30, 0.75));
 }
+#centru { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+/* pe ecrane mici, micșorăm tot meniul ca să încapă */
+@media (max-width: 1300px), (max-height: 820px) { #meniu { zoom: 0.8; } }
+@media (max-width: 1050px), (max-height: 660px) { #meniu { zoom: 0.65; } }
+
+/* panourile din stânga și din dreapta: ca niște "ferestre" de lemn */
+.panou {
+  width: 260px; padding: 14px 16px 16px;
+  background: rgba(40, 28, 18, 0.82);
+  border: 3px solid #8a5a33; box-shadow: 0 0 0 3px #3b2414, 0 10px 30px rgba(0, 0, 0, 0.45);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.panou h3 { font-size: 15px; letter-spacing: 5px; color: #ffd36b; text-shadow: 2px 2px 0 #3b2414; }
+#previzualizare { width: 220px; height: 280px; cursor: grab; }
+#previzualizare:active { cursor: grabbing; }
+
+#optiuniPersonaj { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+.optiune { display: flex; align-items: center; gap: 6px; }
+.optiune button {
+  width: 30px; height: 34px; font-size: 22px; font-weight: 900; line-height: 1; cursor: pointer;
+  background: #5fae4b; color: #fff; border: none; box-shadow: 0 3px 0 #3c7a2e;
+}
+.optiune button:hover { background: #72c45c; }
+.optiune button:active { transform: translateY(2px); box-shadow: 0 1px 0 #3c7a2e; }
+.valoare {
+  flex: 1; height: 34px; background: rgba(0, 0, 0, 0.3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.valoare small { font-size: 9px; letter-spacing: 2px; color: #c8a77a; }
+.valoare span { font-size: 13px; font-weight: 800; letter-spacing: 1px; }
+.mostra { display: inline-block; width: 40px; height: 12px; border: 2px solid rgba(255, 255, 255, 0.6); }
+
+button.mic {
+  font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: 2px; cursor: pointer;
+  padding: 7px 14px; background: #6b4a2b; color: #fff; border: none; box-shadow: 0 3px 0 #3b2414;
+}
+button.mic:hover { background: #845c36; }
+button.mic.activ { background: #ffb84d; color: #2b1d14; }
+
+/* cărțile cu clase */
+#listaClase { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.carteClasa {
+  padding: 9px 12px; cursor: pointer; background: rgba(0, 0, 0, 0.3);
+  border: 2px solid transparent; transition: transform 0.1s, border-color 0.1s;
+}
+.carteClasa:hover { transform: translateX(4px); border-color: rgba(255, 211, 107, 0.4); }
+.carteClasa.activ { border-color: #ffd36b; background: rgba(255, 211, 107, 0.15); }
+.numeCarte { font-weight: 900; font-size: 17px; letter-spacing: 2px; color: #ffd36b; }
+.armeCarte { font-size: 12px; font-weight: 700; color: #9fe08a; letter-spacing: 1px; }
+.descriereCarte { font-size: 12px; color: #ddd; margin-top: 2px; }
+#notaClasa { min-height: 16px; font-size: 12px; color: #ffb84d; text-align: center; }
+
+#setariBoti { display: flex; align-items: center; gap: 14px; font-size: 14px; color: #ddd; }
+#setariBoti label { display: flex; align-items: center; gap: 8px; }
+#setariBoti input { accent-color: #5fae4b; width: 120px; }
+#setariBoti b { min-width: 18px; color: #fff; }
+#dificultate { display: flex; gap: 4px; }
+#setariBoti.blocat { opacity: 0.4; pointer-events: none; }
 
 .logo {
-  font-size: 120px; font-weight: 900; font-style: italic; letter-spacing: 6px;
-  text-shadow: 6px 6px 0 #e0573a, 12px 12px 0 rgba(0, 0, 0, 0.35);
+  font-size: 110px; font-weight: 900; letter-spacing: 6px; color: #ffd36b;
+  text-shadow: 0 6px 0 #c47a1c, 0 12px 0 #5a3410, 0 18px 24px rgba(0, 0, 0, 0.5);
 }
 
 .subtitlu {
   font-size: 18px; letter-spacing: 8px; text-transform: uppercase;
-  color: #f3c89a; margin-top: -10px; margin-bottom: 10px;
+  color: #d9f2c4; margin-top: -4px; margin-bottom: 6px; text-shadow: 0 2px 4px #000;
 }
 
 #butonJoaca {
-  font-size: 32px; font-weight: 900; font-style: italic; letter-spacing: 3px;
+  font-family: inherit; font-size: 32px; font-weight: 900; letter-spacing: 3px;
   padding: 14px 70px;
-  background: #f2a541; color: #1d1426;
+  background: #5fae4b; color: #fff; text-shadow: 0 2px 0 #2f6b22;
   border: none; cursor: pointer;
-  box-shadow: 0 6px 0 #b86b18;
-  transform: skewX(-8deg);
+  box-shadow: 0 6px 0 #3c7a2e, 0 10px 20px rgba(0, 0, 0, 0.4);
   transition: transform 0.1s, background 0.1s;
 }
-#butonJoaca:hover { background: #ffb95c; transform: skewX(-8deg) scale(1.05); }
-#butonJoaca:active { transform: skewX(-8deg) translateY(4px); box-shadow: 0 2px 0 #b86b18; }
+#butonJoaca:hover { background: #72c45c; transform: scale(1.05); }
+#butonJoaca:active { transform: translateY(4px); box-shadow: 0 2px 0 #3c7a2e; }
 
 #numeJucator, #codCamera {
   font-family: inherit; font-size: 18px; font-weight: 700; text-align: center;
@@ -66,8 +123,8 @@ canvas { display: block; }
 #stareRetea b { color: #fff; font-size: 22px; letter-spacing: 4px; background: rgba(0,0,0,0.35); padding: 2px 10px; }
 
 .controale {
-  display: grid; grid-template-columns: repeat(4, auto); gap: 10px 28px;
-  margin-top: 16px; font-size: 14px; color: #ddd;
+  display: grid; grid-template-columns: repeat(2, auto); gap: 8px 28px;
+  margin-top: 6px; font-size: 13px; color: #ddd;
 }
 kbd {
   display: inline-block; padding: 2px 8px; margin-right: 6px;
@@ -159,6 +216,40 @@ kbd {
 .titluClasament { font-size: 11px; letter-spacing: 3px; color: #f3c89a; margin-bottom: 6px; }
 .randClasament { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; font-weight: 700; padding: 2px 0; }
 .randClasament.eu { text-decoration: underline; }
+.randClasament { font-size: 13px; padding: 1px 0; }
+.eticBot { font-style: normal; font-size: 9px; letter-spacing: 1px; color: #aaa; margin-left: 6px; }
+
+/* numerele de daune care sar din țintă */
+.nrDaune {
+  position: absolute; transform: translate(-50%, -50%);
+  font-weight: 900; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 4px #000;
+  animation: nrDaune 0.8s ease-out forwards;
+}
+.nrDaune.cap { color: #ffd36b; font-size: 26px; }
+@keyframes nrDaune {
+  0%   { opacity: 0; margin-top: 0; }
+  15%  { opacity: 1; margin-top: -14px; }
+  100% { opacity: 0; margin-top: -60px; }
+}
+
+/* semnul + care pulsează când te vindeci */
+.semnRegen { font-size: 28px; font-weight: 900; color: #7bd389; opacity: 0; }
+#panouViata.regen .semnRegen { animation: regen 0.8s ease-in-out infinite; }
+#panouViata.regen #viataBara { box-shadow: 0 0 12px #7bd389; }
+@keyframes regen { 50% { opacity: 1; transform: scale(1.25); } }
+
+.numeClasa { font-size: 10px; letter-spacing: 3px; color: #ffd36b; margin-bottom: 2px; }
+
+/* alegerea clasei pe ecranul de moarte */
+#alegereClasa { display: flex; gap: 10px; margin-top: 14px; }
+.optClasa {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 14px; background: rgba(0, 0, 0, 0.45); border: 2px solid transparent;
+  font-weight: 800; letter-spacing: 1px;
+}
+.optClasa b { color: #ffd36b; }
+.optClasa small { font-size: 10px; color: #bbb; font-weight: 600; }
+.optClasa.activ { border-color: #ffd36b; }
 .kill .hs { color: #f2c14e; font-size: 11px; margin: 0 4px; }
 @keyframes intrare { from { transform: translateX(30px); opacity: 0; } }
 

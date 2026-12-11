@@ -9,30 +9,54 @@
 
   <!-- ===== MENIUL DE START / PAUZĂ ===== -->
   <div id="meniu">
-    <div class="logo">BLOKADA</div>
-    <div class="subtitlu">arena · bots · reflexes</div>
-    <input id="numeJucator" maxlength="14" placeholder="Your name" autocomplete="off">
-    <button id="butonJoaca">PLAY SOLO</button>
-    <div id="randMulti">
-      <button id="butonCreeaza" class="secundar">CREATE ROOM</button>
-      <span class="sau">or</span>
-      <input id="codCamera" maxlength="5" placeholder="CODE" autocomplete="off">
-      <button id="butonIntra" class="secundar">JOIN</button>
+    <!-- stânga: personajul tău -->
+    <div class="panou" id="panouPersonaj">
+      <h3>CHARACTER</h3>
+      <canvas id="previzualizare"></canvas>
+      <div id="optiuniPersonaj"></div>
+      <button id="butonAleator" class="mic">RANDOMIZE</button>
     </div>
-    <div id="stareRetea"></div>
-    <div class="controale">
-      <div><kbd>W A S D</kbd> move</div>
-      <div><kbd>SPACE</kbd> jump</div>
-      <div><kbd>SHIFT</kbd> crouch / slide</div>
-      <div><kbd>CLICK</kbd> shoot</div>
-      <div><kbd>RIGHT CLICK</kbd> aim</div>
-      <div><kbd>R</kbd> reload</div>
-      <div><kbd>1 – 5 / Q / WHEEL</kbd> switch weapon</div>
-      <div><kbd>ESC</kbd> pause</div>
+
+    <!-- mijloc: jocul -->
+    <div id="centru">
+      <div class="logo">BLOKADA</div>
+      <div class="subtitlu">voxel arena shooter</div>
+      <input id="numeJucator" maxlength="14" placeholder="Your name" autocomplete="off">
+      <button id="butonJoaca">PLAY SOLO</button>
+      <div id="randMulti">
+        <button id="butonCreeaza" class="secundar">CREATE ROOM</button>
+        <span class="sau">or</span>
+        <input id="codCamera" maxlength="5" placeholder="CODE" autocomplete="off">
+        <button id="butonIntra" class="secundar">JOIN</button>
+      </div>
+      <div id="stareRetea"></div>
+
+      <div id="setariBoti">
+        <label>Bots <input type="range" id="numarBoti" min="0" max="10" step="1"> <b id="valoareBoti"></b></label>
+        <div id="dificultate"></div>
+      </div>
+
+      <label class="setare">Mouse sensitivity
+        <input type="range" id="sensibilitate" min="1" max="10" step="0.5" value="5">
+      </label>
+      <div class="controale">
+        <div><kbd>W A S D</kbd> move</div>
+        <div><kbd>SPACE</kbd> jump</div>
+        <div><kbd>SHIFT</kbd> crouch / slide</div>
+        <div><kbd>CLICK</kbd> shoot</div>
+        <div><kbd>RIGHT CLICK</kbd> aim</div>
+        <div><kbd>R</kbd> reload</div>
+        <div><kbd>1 / 2 / Q</kbd> primary / secondary</div>
+        <div><kbd>ESC</kbd> pause · change class</div>
+      </div>
     </div>
-    <label class="setare">Mouse sensitivity
-      <input type="range" id="sensibilitate" min="1" max="10" step="0.5" value="5">
-    </label>
+
+    <!-- dreapta: clasa -->
+    <div class="panou" id="panouClase">
+      <h3>CLASS</h3>
+      <div id="listaClase"></div>
+      <div id="notaClasa"></div>
+    </div>
   </div>
 
   <!-- ===== HUD: tot ce vezi peste joc ===== -->
@@ -49,6 +73,7 @@
     <div id="panouViata">
       <div id="viataNr">100</div>
       <div class="bara"><div id="viataBara"></div></div>
+      <div class="semnRegen">+</div>
     </div>
     <div id="sloturi"></div>
     <div id="panouArma">
@@ -58,7 +83,8 @@
     <div id="moarte">
       <div class="mare">ELIMINATED</div>
       <div id="ucigas"></div>
-      <div class="mic">Respawning in a few seconds...</div>
+      <div class="mic">Respawning in a few seconds... press <b>1–4</b> to pick your class</div>
+      <div id="alegereClasa"></div>
     </div>
   </div>
 
@@ -73,6 +99,7 @@
   <script src="js/lume.js"></script>
   <script src="js/fizica.js"></script>
   <script src="js/efecte.js"></script>
+  <script src="js/personaje.js"></script>
   <script src="js/jucator.js"></script>
   <script src="js/arme.js"></script>
   <script src="js/boti.js"></script>

@@ -25,25 +25,36 @@ const hud = {
 let opacitateDaune = 0;
 let timpHitmarker = 0;
 
-// Bara cu armele: o facem o singură dată, din lista ARME
-const sloturi = ARME.map((a, i) => {
-  const d = document.createElement('div');
-  d.className = 'slot';
-  d.innerHTML = `<b>${i + 1}</b>${a.nume}`;
-  el('sloturi').appendChild(d);
-  return d;
-});
+// Bara cu armele clasei tale (o refacem când schimbi clasa)
+let sloturi = [];
+function construiesteSloturi() {
+  const c = CLASE[clasaCurenta];
+  const panou = el('sloturi');
+  panou.textContent = '';
+  const titlu = document.createElement('div');
+  titlu.className = 'numeClasa';
+  titlu.textContent = c.nume;
+  panou.appendChild(titlu);
+  sloturi = c.arme.map((i, k) => {
+    const d = document.createElement('div');
+    d.className = 'slot';
+    d.innerHTML = `<b>${k + 1}</b>${ARME[i].nume}`;
+    panou.appendChild(d);
+    return d;
+  });
+}
 
 function actualizeazaHUD(dt) {
   const v = Math.max(0, Math.ceil(jucator.viata));
   hud.viataNr.textContent = v;
-  hud.viataBara.style.width = (v / SETARI.jucator.viataMax) * 100 + '%';
-  hud.viataBara.style.background = v > 60 ? '#7bd389' : v > 30 ? '#f2c14e' : '#e05a47';
+  hud.viataBara.style.width = Math.min(100, (v / jucator.viataMax) * 100) + '%';
+  hud.viataBara.style.background = v > jucator.viataMax * 0.6 ? '#7bd389' : v > jucator.viataMax * 0.3 ? '#f2c14e' : '#e05a47';
+  el('panouViata').classList.toggle('regen', seRegenereaza());
 
   const a = ARME[armaCurenta], s = stareArme[armaCurenta];
   hud.munitie.innerHTML = `${s.munitie}<span> / ${a.incarcator}</span>`;
   hud.numeArma.textContent = a.nume;
-  sloturi.forEach((d, i) => d.classList.toggle('activ', i === armaCurenta));
+  sloturi.forEach((d, i) => d.classList.toggle('activ', i === slotCurent));
   hud.scor.innerHTML = `<b>${jucator.ucideri}</b> KILLS &nbsp;·&nbsp; <b>${jucator.morti}</b> DEATHS &nbsp;·&nbsp; <b>${jucator.scor}</b> POINTS`;
   hud.reincarcare.style.display = seReincarca ? 'block' : 'none';
 
@@ -58,7 +69,7 @@ function actualizeazaHUD(dt) {
 
   // ecranul roșu: dispare încet, dar rămâne puțin când ai viață mică
   opacitateDaune = Math.max(0, opacitateDaune - dt * 1.5);
-  hud.daune.style.opacity = Math.max(opacitateDaune, (1 - v / SETARI.jucator.viataMax) * 0.45);
+  hud.daune.style.opacity = Math.max(opacitateDaune, Math.max(0, 1 - v / jucator.viataMax) * 0.45);
 
   if (timpHitmarker > 0) {
     timpHitmarker -= dt;
@@ -73,6 +84,21 @@ function arataHitmarker(cap, ucis) {
 
 function efectDaune() {
   opacitateDaune = Math.min(1, opacitateDaune + 0.5);
+}
+
+// Numărul care sare din țintă când o lovești (galben = în cap)
+const _proiectie = new THREE.Vector3();
+function numarDaune(punct, valoare, cap) {
+  if (!punct) return;
+  _proiectie.copy(punct).project(camera); // din 3D în coordonate de ecran (-1...1)
+  if (_proiectie.z > 1) return;           // e în spatele camerei
+  const d = document.createElement('div');
+  d.className = 'nrDaune' + (cap ? ' cap' : '');
+  d.textContent = Math.round(valoare);
+  d.style.left = ((_proiectie.x + 1) / 2 * window.innerWidth + (Math.random() - 0.5) * 30) + 'px';
+  d.style.top = ((1 - _proiectie.y) / 2 * window.innerHeight) + 'px';
+  hud.radacina.appendChild(d);
+  setTimeout(() => d.remove(), 800);
 }
 
 // Un nume colorat (cu textContent, ca un nume ciudat să nu strice pagina)
@@ -109,11 +135,10 @@ function mesajSistem(text) {
   adaugaInFeed(d);
 }
 
-// Clasamentul din stânga-sus (doar în multiplayer)
+// Clasamentul din stânga-sus: tu, prietenii și boții
 let timpClasament = 0;
 function actualizeazaClasament(dt) {
   const panou = el('clasament');
-  if (retea.mod === 'singur') { panou.style.display = 'none'; return; }
   timpClasament -= dt;
   if (timpClasament > 0) return;
   timpClasament = 0.25;
@@ -121,12 +146,13 @@ function actualizeazaClasament(dt) {
 
   const randuri = [{ nume: retea.nume + ' (you)', culoare: retea.culoare, k: jucator.ucideri, d: jucator.morti, eu: true }];
   for (const j of retea.jucatori.values()) randuri.push({ nume: j.nume, culoare: j.culoare, k: j.ucideri, d: j.morti });
+  for (const b of boti) randuri.push({ nume: b.nume, culoare: b.culoare, k: b.ucideri, d: b.morti, bot: true });
   randuri.sort((a, b) => b.k - a.k || a.d - b.d);
 
   panou.textContent = '';
   const titlu = document.createElement('div');
   titlu.className = 'titluClasament';
-  titlu.textContent = 'ROOM ' + retea.cod;
+  titlu.textContent = retea.mod === 'singur' ? 'SOLO' : 'ROOM ' + retea.cod;
   panou.appendChild(titlu);
   for (const r of randuri) {
     const rand = document.createElement('div');
@@ -134,6 +160,12 @@ function actualizeazaClasament(dt) {
     const nume = document.createElement('span');
     nume.textContent = r.nume;
     nume.style.color = '#' + new THREE.Color(r.culoare).getHexString();
+    if (r.bot) {
+      const eticheta = document.createElement('i');
+      eticheta.className = 'eticBot';
+      eticheta.textContent = 'BOT';
+      nume.appendChild(eticheta);
+    }
     const scor = document.createElement('b');
     scor.textContent = `${r.k} / ${r.d}`;
     rand.append(nume, scor);
@@ -151,6 +183,19 @@ function arataPuncte(text) {
 function arataMoarte(numeUcigas) {
   hud.ucigas.textContent = numeUcigas ? `Eliminated by ${numeUcigas}` : 'You fell off the map';
   hud.moarte.style.display = 'flex';
+  actualizeazaAlegereClasa();
+}
+
+// Pe ecranul de moarte: alegi clasa cu 1-4
+function actualizeazaAlegereClasa() {
+  const panou = el('alegereClasa');
+  panou.textContent = '';
+  CLASE.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'optClasa' + (i === clasaAleasa ? ' activ' : '');
+    d.innerHTML = `<b>${i + 1}</b>${c.nume}<small>${c.arme.map((a) => ARME[a].nume).join(' + ')}</small>`;
+    panou.appendChild(d);
+  });
 }
 
 function ascundeMoarte() {

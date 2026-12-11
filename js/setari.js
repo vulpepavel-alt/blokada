@@ -18,8 +18,8 @@ const SETARI = {
     gravitatie: 28,         // cât de tare te trage în jos
     pas: 0.55,              // cât de înaltă poate fi o treaptă ca s-o urci fără săritură
     viataMax: 100,
-    regenerareDupa: 4,      // după câte secunde fără daune începi să te vindeci
-    regenerarePeSecunda: 25,
+    regenerareDupa: 10,     // după câte secunde fără luptă începi să te vindeci
+    regenerarePeSecunda: 20,
   },
 
   alunecare: {
@@ -34,14 +34,13 @@ const SETARI = {
   camera: { fov: 80 },   // câmpul vizual (cât de larg vezi)
 
   boti: {
-    numar: 6,
+    // câți boți și cât de grei sunt (le alegi din meniu; le ținem minte)
+    numar: Math.min(10, Math.max(0, Number(localStorage.getItem('blokada-boti') ?? 6))),
+    dificultate: Math.min(2, Math.max(0, Number(localStorage.getItem('blokada-dificultate') ?? 1))),
     viata: 100,
     viteza: 5.5,
     vedere: 45,     // de la ce distanță te pot vedea
-    reactie: 0.55,  // câte secunde le ia să tragă după ce te văd
-    cadenta: 0.55,  // secunde între gloanțe
-    daune: 7,
-    precizie: 0.45, // 0 = nu nimeresc niciodată, 1 = nimeresc mereu
+    // reacția, precizia și daunele sunt în DIFICULTATI (boti.js)
   },
 
   reapariere: 3, // secunde până reapari după ce mori

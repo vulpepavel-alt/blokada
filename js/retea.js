@@ -49,15 +49,34 @@ function genereazaCod() {
   return cod;
 }
 
+// Boții au id-uri ca "bot:3"
+function botDupaId(id) {
+  return typeof id === 'string' && id.startsWith('bot:') ? boti[Number(id.slice(4))] || null : null;
+}
 function numeDupaId(id) {
   if (id === retea.idMeu) return 'YOU';
+  const b = botDupaId(id);
+  if (b) return b.nume;
   const j = retea.jucatori.get(id);
   return j ? j.nume : '?';
 }
 function culoareDupaId(id) {
   if (id === retea.idMeu) return retea.culoare;
+  const b = botDupaId(id);
+  if (b) return b.culoare;
   const j = retea.jucatori.get(id);
   return j ? j.culoare : 0xffffff;
+}
+function pozitieDupaId(id) {
+  if (id === retea.idMeu) return jucator.poz;
+  const j = retea.jucatori.get(id);
+  return j ? j.poz : null;
+}
+
+// (doar la gazdă) trimite un mesaj unui singur jucător
+function trimiteLaJucator(id, m) {
+  const conn = retea.conexiuni.get(id);
+  if (conn && conn.open) conn.send(m);
 }
 
 // ============================================================
@@ -76,8 +95,7 @@ function creeazaCamera(nume, cand) {
     retea.mod = 'gazda';
     retea.idMeu = 'gazda';
     retea.culoare = CULORI_JUCATORI[retea.urmatoareaCuloare++];
-    stergeBoti();
-    cand();
+    cand(); // boții rămân: gazda îi controlează pentru toată lumea
   });
 
   // un prieten se conectează
@@ -99,7 +117,7 @@ function laMesajGazda(id, m) {
   switch (m.t) {
     case 'salut': {
       const culoare = CULORI_JUCATORI[retea.urmatoareaCuloare++ % CULORI_JUCATORI.length];
-      const j = obtineJucator(id, curataNume(m.nume), culoare);
+      const j = obtineJucator(id, curataNume(m.nume), culoare, m.x);
       const conn = retea.conexiuni.get(id);
       if (conn) conn.send({ t: 'bun', id, culoare });
       mesajSistem(`${j.nume} joined the room`);
@@ -114,14 +132,18 @@ function laMesajGazda(id, m) {
     case 'foc':
       arataFoc(m);
       trimiteLaToti({ ...m, id }, id);
+      alerteazaBoti(vectorDin(m.de)); // boții aud împușcăturile prietenilor
       break;
     case 'lovit':
       if (m.tinta === 'gazda') primesteLovitura(id, m.daune, m.cap);
-      else {
-        const conn = retea.conexiuni.get(m.tinta);
-        if (conn && conn.open) conn.send({ t: 'lovit', de: id, daune: m.daune, cap: m.cap });
-      }
+      else trimiteLaJucator(m.tinta, { t: 'lovit', de: id, daune: m.daune, cap: m.cap });
       break;
+    case 'lovitBot': {
+      // un prieten a lovit un bot: gazda îi scade viața
+      const bot = Number.isInteger(m.b) ? boti[m.b] : null;
+      if (bot) ranesteBot(bot, Math.max(0, Math.min(200, numar(m.daune))), !!m.cap, id);
+      break;
+    }
     case 'mort': {
       const mesaj = { t: 'mort', id, ucigas: typeof m.ucigas === 'string' ? m.ucigas : null, cap: !!m.cap };
       trimiteLaToti(mesaj);
@@ -158,7 +180,7 @@ function intraInCamera(nume, cod, cand) {
   peer.on('open', () => {
     const conn = peer.connect(PREFIX_CAMERA + retea.cod, { serialization: 'json', reliable: true });
     retea.gazda = conn;
-    conn.on('open', () => conn.send({ t: 'salut', nume: retea.nume }));
+    conn.on('open', () => conn.send({ t: 'salut', nume: retea.nume, x: aspectMeu }));
     conn.on('data', (m) => laMesajClient(m, cand));
     conn.on('close', gazdaIesita);
   });
@@ -174,18 +196,20 @@ function laMesajClient(m, cand) {
       retea.mod = 'client';
       retea.idMeu = m.id;
       retea.culoare = m.culoare;
-      stergeBoti();
+      stergeBoti(); // boții vin de la gazdă
       cand();
       break;
     case 'stari': {
+      if (!m.j || typeof m.j !== 'object') break;
       const vazuti = new Set();
       for (const id in m.j) {
         if (id === retea.idMeu) continue;
         const s = m.j[id];
-        aplicaStare(obtineJucator(id, curataNume(s.n), numar(s.c)), s);
+        aplicaStare(obtineJucator(id, curataNume(s.n), numar(s.c), s.x), s);
         vazuti.add(id);
       }
       for (const id of [...retea.jucatori.keys()]) if (!vazuti.has(id)) stergeJucator(id);
+      sincronizeazaBoti(m.b);
       break;
     }
     case 'foc': arataFoc(m); break;
@@ -202,6 +226,8 @@ function trimiteLaGazda(m) {
 function gazdaIesita() {
   for (const id of [...retea.jucatori.keys()]) stergeJucator(id);
   retea.mod = 'singur';
+  stergeBoti();
+  creeazaBoti(); // revin boții tăi
   if (document.pointerLockElement) document.exitPointerLock();
   setStare('The host closed the room. Press F5 to start again.');
 }
@@ -209,24 +235,38 @@ function gazdaIesita() {
 // ============================================================
 // Ceilalți jucători: cum îi desenăm la noi
 // ============================================================
-function obtineJucator(id, nume, culoare) {
+function obtineJucator(id, nume, culoare, aspect) {
   let j = retea.jucatori.get(id);
   if (!j) {
     j = {
       id, nume, culoare,
       poz: new THREE.Vector3(), pozAfisata: null,
       yaw: 0, ghemuit: false, arma: 0, mort: false, vizibil: false,
-      ucideri: 0, morti: 0, pas: 0,
-      model: creeazaPersonaj(culoare, nume, { jucatorRetea: id }),
+      ucideri: 0, morti: 0, pas: 0, viteza: 0,
+      aspect: aspectValid(aspect), model: null,
     };
-    j.model.grup.visible = false;
-    scena.add(j.model.grup);
+    construiesteModelJucator(j);
     retea.jucatori.set(id, j);
   }
   return j;
 }
 
+// (re)face personajul unui prieten, cu aspectul lui
+function construiesteModelJucator(j) {
+  if (j.model) scena.remove(j.model.grup);
+  j.model = creeazaPersonaj(j.aspect, j.culoare, j.nume, { jucatorRetea: j.id });
+  j.model.grup.visible = false;
+  scena.add(j.model.grup);
+}
+
 function aplicaStare(j, s) {
+  if (Array.isArray(s.x)) {
+    const aspect = aspectValid(s.x);
+    if (aspect.join() !== j.aspect.join()) { // și-a schimbat personajul
+      j.aspect = aspect;
+      construiesteModelJucator(j);
+    }
+  }
   j.poz.copy(vectorDin(s.p));
   j.yaw = numar(s.y);
   j.ghemuit = !!s.g;
@@ -256,6 +296,7 @@ function stareMea() {
     v: aInceput,
     k: jucator.ucideri,
     d: jucator.morti,
+    x: aspectMeu,
   };
 }
 
@@ -273,9 +314,10 @@ function trimiteFoc(gura, capete, arma) {
 function arataFoc(m) {
   if (!Array.isArray(m.la)) return;
   const de = vectorDin(m.de);
-  for (const p of m.la.slice(0, 12)) trasor(de, vectorDin(p));
-  const a = ARME[m.a] || ARME[0];
-  sunet(a.sunet, Math.max(0, 1 - de.distanceTo(camera.position) / 70) * 0.8);
+  const eBot = m.a === -1; // a = -1 înseamnă că a tras un bot
+  for (const p of m.la.slice(0, 12)) trasor(de, vectorDin(p), eBot ? 0xff7b5c : undefined);
+  const tip = eBot ? 'bot' : (ARME[m.a] || ARME[0]).sunet;
+  sunet(tip, Math.max(0, 1 - de.distanceTo(camera.position) / 70) * 0.8);
 }
 
 // Am lovit pe cineva: îi spunem (prin gazdă)
@@ -313,6 +355,9 @@ function laMoarteRetea(m) {
     return;
   }
   adaugaKill(numeDupaId(m.ucigas), victima, m.cap, culoareDupaId(m.ucigas), culoareDupaId(m.id));
+  // gazda ține scorul boților (clienții îl primesc odată cu pozițiile)
+  const botUcigas = botDupaId(m.ucigas);
+  if (botUcigas && retea.mod === 'gazda') botUcigas.ucideri++;
   // dacă noi l-am eliminat, primim punctele
   if (m.ucigas === retea.idMeu && m.id !== retea.idMeu) {
     jucator.ucideri++;
@@ -336,16 +381,16 @@ function actualizeazaJucatoriRetea(dt) {
     if (j.pozAfisata.distanceTo(j.poz) > 6) j.pozAfisata.copy(j.poz); // a reapărut: sare direct
     else j.pozAfisata.lerp(j.poz, Math.min(1, dt * 15));                // altfel: alunecă lin
     const viteza = Math.hypot(j.pozAfisata.x - xInainte, j.pozAfisata.z - zInainte) / dt;
+    j.viteza = viteza;
 
     grup.position.copy(j.pozAfisata);
     grup.rotation.y = j.yaw + Math.PI; // camera privește spre -z, modelul spre +z
     grup.rotation.x = j.mort ? Math.max(grup.rotation.x - dt * 6, -Math.PI / 2) : 0;
     grup.scale.y = j.ghemuit && !j.mort ? 0.7 : 1;
+    setArmaPersonaj(j.model, j.arma); // arma din mâna lui
 
     j.pas += dt * viteza * 2.2;
-    const unghi = Math.sin(j.pas) * Math.min(viteza / 5, 1) * 0.7;
-    j.model.picioare[0].rotation.x = unghi;
-    j.model.picioare[1].rotation.x = -unghi;
+    animaPicioare(j.model, j.pas, viteza, true);
   }
 }
 
@@ -358,9 +403,9 @@ setInterval(() => {
     for (const x of retea.jucatori.values()) {
       j[x.id] = {
         p: listaDin(x.poz), y: x.yaw, g: x.ghemuit, a: x.arma, m: x.mort,
-        v: x.vizibil, k: x.ucideri, d: x.morti, n: x.nume, c: x.culoare,
+        v: x.vizibil, k: x.ucideri, d: x.morti, n: x.nume, c: x.culoare, x: x.aspect,
       };
     }
-    trimiteLaToti({ t: 'stari', j });
+    trimiteLaToti({ t: 'stari', j, b: stareBoti() });
   }
 }, 50);

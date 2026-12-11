@@ -92,9 +92,21 @@ const ARME = [
   },
 ];
 
+// ---------- Clasele (ca în jocurile cu "loadout") ----------
+// Fiecare clasă are o armă principală și una secundară. Armele le schimbi DOAR alegând altă clasă.
+// viata = viața maximă, viteza = cât de repede alergi (1 = normal)
+const CLASE = [
+  { nume: 'RANGER', arme: [0, 4], viata: 100, viteza: 1, descriere: 'Rifle + Pistol. Solid at any range.' },
+  { nume: 'HUNTER', arme: [1, 4], viata: 90, viteza: 1, descriere: 'Sniper + Pistol. One headshot is enough.' },
+  { nume: 'SKIRMISHER', arme: [2, 4], viata: 90, viteza: 1.08, descriere: 'SMG + Pistol. The fastest class.' },
+  { nume: 'BRAWLER', arme: [3, 2], viata: 125, viteza: 0.94, descriere: 'Shotgun + SMG. Tanky but slower.' },
+];
+let clasaAleasa = Math.min(CLASE.length - 1, Math.max(0, Number(localStorage.getItem('blokada-clasa')) || 0));
+let clasaCurenta = clasaAleasa; // clasa cu care joci ACUM (cea aleasă vine la următoarea reapariție)
+let slotCurent = 0;             // 0 = principala, 1 = secundara
+
 const stareArme = ARME.map((a) => ({ munitie: a.incarcator, ultimaTragere: -99 }));
-let armaCurenta = 0;
-let armaAnterioara = 1;     // pentru tasta Q
+let armaCurenta = CLASE[clasaCurenta].arme[0];
 let mouseApasat = false;
 let vreaZoom = false;
 let zoomProcent = 0;        // 0 = normal, 1 = țintește complet
@@ -180,7 +192,39 @@ function modelPistol() {
 }
 
 const modeleArme = ARME.map((a) => a.model());
-modeleArme.forEach((m, i) => { cameraArma.add(m); m.visible = i === 0; });
+modeleArme.forEach((m, i) => { cameraArma.add(m); m.visible = i === armaCurenta; });
+
+// ---------- Mâinile tale, voxel, cu culoarea pielii și a hainelor ----------
+const matMana = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const matManeca = new THREE.MeshLambertMaterial({ color: 0xffffff });
+// unde stau mâinile pe fiecare armă: [mâna care trage, mâna care sprijină]
+const MAINI = [
+  [[0, -0.075, 0.05], [0, -0.06, -0.3]],    // RIFLE
+  [[0, -0.075, 0.03], [0, -0.06, -0.36]],   // SNIPER
+  [[0, -0.075, 0.05], [0, -0.06, -0.2]],    // SMG
+  [[0, -0.075, 0.07], [0, -0.075, -0.35]],  // SHOTGUN
+  [[0, -0.09, -0.01], [-0.035, -0.11, -0.03]], // PISTOL
+];
+function mana(model, poz, rotireY) {
+  const pivot = new THREE.Group();
+  pivot.rotation.order = 'YXZ';
+  pivot.position.set(...poz);
+  pivot.rotation.set(0.35, rotireY, 0);
+  const palma = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.065, 0.08), matMana);
+  const maneca = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.4), matManeca);
+  maneca.position.z = 0.23;
+  pivot.add(palma, maneca);
+  model.add(pivot);
+}
+modeleArme.forEach((m, i) => {
+  mana(m, MAINI[i][0], 0.25);
+  mana(m, MAINI[i][1], -0.6);
+});
+function actualizeazaMaini() {
+  matMana.color.set(OPTIUNI_PERSONAJ[1].valori[aspectMeu[1]]);
+  matManeca.color.set(OPTIUNI_PERSONAJ[4].valori[aspectMeu[4]]);
+}
+actualizeazaMaini();
 
 // flacăra de la țeavă
 const flacara = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
@@ -205,28 +249,46 @@ document.addEventListener('mouseup', (e) => {
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (!document.pointerLockElement) return;
-  if (e.code === 'KeyR') reincarca();
-  if (e.code === 'KeyQ') schimbaArma(armaAnterioara);
-  // Digit1 ... Digit5 → arma 0 ... 4
-  if (e.code.startsWith('Digit')) {
-    const i = Number(e.code.slice(5)) - 1;
-    if (i >= 0 && i < ARME.length) schimbaArma(i);
+  const cifra = e.code.startsWith('Digit') ? Number(e.code.slice(5)) : 0;
+  // când ești mort, tastele 1-4 aleg clasa pentru următoarea viață
+  if (jucator.mort) {
+    if (cifra >= 1 && cifra <= CLASE.length) alegeClasa(cifra - 1);
+    return;
   }
+  if (e.code === 'KeyR') reincarca();
+  if (e.code === 'KeyQ') schimbaSlot(1 - slotCurent);
+  if (cifra === 1 || cifra === 2) schimbaSlot(cifra - 1);
 });
-document.addEventListener('wheel', (e) => {
+document.addEventListener('wheel', () => {
   if (!document.pointerLockElement) return;
-  const directie = e.deltaY > 0 ? 1 : -1;
-  schimbaArma((armaCurenta + directie + ARME.length) % ARME.length);
+  schimbaSlot(1 - slotCurent);
 });
 
-function schimbaArma(i) {
-  if (i === armaCurenta || jucator.mort || schimbare > 0) return;
-  armaAnterioara = armaCurenta;
+// Arăți arma cu numărul i (din lista ARME)
+function arataArma(i) {
   armaCurenta = i;
   seReincarca = false;
-  schimbare = 0.35;
   modeleArme.forEach((m, k) => { m.visible = k === i; });
   lipesteFlacara();
+}
+
+// 0 = arma principală, 1 = cea secundară
+function schimbaSlot(s) {
+  if (s === slotCurent || jucator.mort || schimbare > 0) return;
+  slotCurent = s;
+  schimbare = 0.35;
+  arataArma(CLASE[clasaCurenta].arme[s]);
+}
+
+// Clasa aleasă devine clasa ta (se apelează când reapari)
+function aplicaClasa() {
+  clasaCurenta = clasaAleasa;
+  const c = CLASE[clasaCurenta];
+  slotCurent = 0;
+  schimbare = 0;
+  arataArma(c.arme[0]);
+  jucator.viataMax = c.viata;
+  construiesteSloturi();
 }
 
 function reincarca() {
@@ -297,6 +359,7 @@ function trage() {
         const total = daunePeBot.get(date.bot) || { daune: 0, cap: false };
         total.daune += daune;
         total.cap = total.cap || !!date.cap;
+        total.punct = L.point;
         daunePeBot.set(date.bot, total);
         impact(L.point, dir.clone().negate(), date.bot.culoare, numarGloante > 1 ? 3 : 8);
       } else if (date.jucatorRetea) {
@@ -305,6 +368,7 @@ function trage() {
         const total = daunePeJucator.get(date.jucatorRetea) || { daune: 0, cap: false };
         total.daune += daune;
         total.cap = total.cap || !!date.cap;
+        total.punct = L.point;
         daunePeJucator.set(date.jucatorRetea, total);
         impact(L.point, dir.clone().negate(), culoareDupaId(date.jucatorRetea), numarGloante > 1 ? 3 : 8);
       } else {
@@ -323,15 +387,24 @@ function trage() {
   for (const [bot, total] of daunePeBot) {
     aLovit = true;
     aLovitCap = aLovitCap || total.cap;
-    if (ranesteBot(bot, total.daune, total.cap)) aUcis = true;
+    numarDaune(total.punct, total.daune, total.cap);
+    if (retea.mod === 'client') {
+      // la client, gazda decide dacă botul moare
+      bot.flash = 0.08;
+      trimiteLaGazda({ t: 'lovitBot', b: bot.index, daune: Math.round(total.daune), cap: total.cap });
+    } else if (ranesteBot(bot, total.daune, total.cap)) {
+      aUcis = true;
+    }
   }
   for (const [id, total] of daunePeJucator) {
     aLovit = true;
     aLovitCap = aLovitCap || total.cap;
+    numarDaune(total.punct, total.daune, total.cap);
     trimiteLovitura(id, Math.round(total.daune), total.cap);
   }
   if (retea.mod !== 'singur') trimiteFoc(gura, capete, armaCurenta);
   if (aLovit) {
+    jucator.timpDeLaLupta = 0; // și când lovești tu ești "în luptă" (nu te vindeci)
     arataHitmarker(aLovitCap, aUcis);
     sunet(aLovitCap ? 'cap' : 'lovit');
   }
@@ -348,7 +421,7 @@ function trage() {
   jucator.yaw += (Math.random() - 0.5) * a.recul * 0.5;
 
   sunet(a.sunet);
-  alerteazaBoti();
+  alerteazaBoti(jucator.poz);
 
   if (s.munitie === 0) reincarca();
 }
