@@ -82,16 +82,20 @@ function trimiteLaJucator(id, m) {
 // ============================================================
 // GAZDA: creează camera
 // ============================================================
-function creeazaCamera(nume, cand) {
+async function creeazaCamera(nume, cand) {
   if (typeof Peer === 'undefined') return setStare('Could not load multiplayer. Are you online?');
   retea.nume = curataNume(nume);
   retea.cod = genereazaCod();
   setStare('Creating room...');
 
-  const peer = new Peer(PREFIX_CAMERA + retea.cod);
+  const peer = new Peer(PREFIX_CAMERA + retea.cod, await optiuniPeer());
   retea.peer = peer;
 
+  // dacă pierdem legătura cu serverul PeerJS, ne reconectăm singuri (altfel prietenii nu ne mai găsesc)
+  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+
   peer.on('open', () => {
+    if (retea.mod === 'gazda') return; // e doar o reconectare
     retea.mod = 'gazda';
     retea.idMeu = 'gazda';
     retea.culoare = CULORI_JUCATORI[retea.urmatoareaCuloare++];
@@ -108,14 +112,51 @@ function creeazaCamera(nume, cand) {
 
   peer.on('error', (e) => {
     if (e.type === 'unavailable-id') { peer.destroy(); creeazaCamera(nume, cand); } // codul era luat, încercăm altul
-    else setStare('Connection error: ' + e.type);
+    else if (e.type === 'peer-unavailable') { /* un prieten a plecat în timp ce se conecta: nu e grav */ }
+    else if (retea.mod !== 'gazda') setStare(mesajEroare(e.type));
   });
+}
+
+// ---------- Versiunea jocului: toți trebuie să aibă aceeași ----------
+// (dacă schimbăm ce trimitem prin rețea, creștem numărul ăsta)
+const VERSIUNE_RETEA = 3;
+
+// Serverele care ajută browserele să se găsească prin internet.
+// STUN = "spune-mi ce adresă am"; TURN = un releu prin care trec datele când legătura directă e blocată.
+async function optiuniPeer() {
+  const servere = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+  ];
+  if (SETARI.retea.adresaTurn) {
+    try {
+      const raspuns = await fetch(SETARI.retea.adresaTurn);
+      const extra = await raspuns.json();
+      if (Array.isArray(extra)) servere.push(...extra);
+    } catch (e) { /* fără releu: încercăm doar conexiunea directă */ }
+  }
+  return { config: { iceServers: servere }, debug: 1 };
+}
+
+function mesajEroare(tip) {
+  if (tip === 'network' || tip === 'server-error' || tip === 'socket-error' || tip === 'socket-closed') {
+    return 'Could not reach the multiplayer server. Check your internet and try again.';
+  }
+  if (tip === 'browser-incompatible') return 'Your browser does not support multiplayer. Try Chrome or Edge.';
+  return 'Connection error: ' + tip;
 }
 
 function laMesajGazda(id, m) {
   if (!m || typeof m !== 'object') return;
   switch (m.t) {
     case 'salut': {
+      if (m.v !== VERSIUNE_RETEA) {
+        // are altă versiune a jocului: îi spunem și închidem
+        const conn = retea.conexiuni.get(id);
+        if (conn) { conn.send({ t: 'vechi' }); setTimeout(() => conn.close(), 500); }
+        return;
+      }
       const culoare = CULORI_JUCATORI[retea.urmatoareaCuloare++ % CULORI_JUCATORI.length];
       const j = obtineJucator(id, curataNume(m.nume), culoare, m.x);
       const conn = retea.conexiuni.get(id);
@@ -169,23 +210,43 @@ function jucatorIesit(id) {
 // ============================================================
 // CLIENT: intră într-o cameră
 // ============================================================
-function intraInCamera(nume, cod, cand) {
+async function intraInCamera(nume, cod, cand) {
   if (typeof Peer === 'undefined') return setStare('Could not load multiplayer. Are you online?');
+  if (retea.peer) retea.peer.destroy(); // o încercare veche, dacă a fost
   retea.nume = curataNume(nume);
   retea.cod = String(cod).toUpperCase().replace(/[^A-Z]/g, '');
   setStare('Connecting...');
 
-  const peer = new Peer();
+  const peer = new Peer(await optiuniPeer());
   retea.peer = peer;
+  let intrat = false;
   peer.on('open', () => {
+    setStare('Found the server, reaching the host...');
     const conn = peer.connect(PREFIX_CAMERA + retea.cod, { serialization: 'json', reliable: true });
     retea.gazda = conn;
-    conn.on('open', () => conn.send({ t: 'salut', nume: retea.nume, x: aspectMeu }));
-    conn.on('data', (m) => laMesajClient(m, cand));
-    conn.on('close', gazdaIesita);
+    conn.on('open', () => {
+      setStare('Connected, joining the room...');
+      conn.send({ t: 'salut', nume: retea.nume, x: aspectMeu, v: VERSIUNE_RETEA });
+    });
+    conn.on('data', (m) => {
+      if (m && m.t === 'bun') intrat = true;
+      laMesajClient(m, cand);
+    });
+    conn.on('close', () => { if (intrat) gazdaIesita(); });
+
+    // dacă în 15 secunde nu reușim, spunem clar de ce
+    setTimeout(() => {
+      if (intrat || retea.peer !== peer) return;
+      setStare(conn.open
+        ? 'The host did not answer. Ask them to press Ctrl+F5 and create a new room.'
+        : 'Could not connect to the host. Your network (or theirs) blocks direct connections. Try another network, e.g. a phone hotspot.');
+      peer.destroy();
+      retea.peer = null;
+    }, 15000);
   });
   peer.on('error', (e) => {
-    setStare(e.type === 'peer-unavailable' ? 'No room exists with that code.' : 'Connection error: ' + e.type);
+    if (e.type === 'peer-unavailable') setStare('No room with that code. Check the code, and the host must keep the game open.');
+    else setStare(mesajEroare(e.type));
   });
 }
 
@@ -216,6 +277,9 @@ function laMesajClient(m, cand) {
     case 'lovit': primesteLovitura(m.de, m.daune, m.cap); break;
     case 'mort': laMoarteRetea(m); break;
     case 'sistem': mesajSistem(String(m.text).slice(0, 60)); break;
+    case 'vechi':
+      setStare('You and the host have different game versions. Both of you press Ctrl+F5, then try again.');
+      break;
   }
 }
 

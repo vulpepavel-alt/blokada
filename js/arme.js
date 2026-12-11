@@ -118,76 +118,196 @@ let reculVizual = 0;
 let timpFlacara = 0;
 let timpArma = 0;
 
-// ---------- Modelele armelor, din cutii ----------
+// ---------- Modelele armelor, din multe cutii mici ----------
 // sold = unde stă arma normal, zoom = unde stă când țintești, gura = capătul țevii
-function piesa(grup, w, h, d, culoare, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: culoare }));
+// mobil = piesa care se mișcă la fiecare foc (închizător / pompă / culisă)
+// incarcator = piesa care coboară când reîncarci, port = de unde sar tuburile
+const _materialeArme = {};
+function M(culoare, lucios = 0) {
+  const cheie = culoare + '-' + lucios;
+  if (!_materialeArme[cheie]) {
+    _materialeArme[cheie] = lucios
+      ? new THREE.MeshPhongMaterial({ color: culoare, shininess: lucios, specular: 0x555555 })
+      : new THREE.MeshLambertMaterial({ color: culoare });
+  }
+  return _materialeArme[cheie];
+}
+const CA = { // culorile armelor
+  negru: 0x18181c, otelInchis: 0x2b2d33, otel: 0x4a4e57, otelDeschis: 0x8a909a,
+  lemn: 0x8b5a2b, lemnInchis: 0x6b4226, alama: 0xd4a537, lentila: 0x5fd3e0,
+};
+
+function piesa(grup, w, h, d, culoare, x, y, z, lucios = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof culoare === 'object' ? culoare : M(culoare, lucios));
   m.position.set(x, y, z);
   grup.add(m);
   return m;
 }
+function grupLa(parinte, x, y, z) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  parinte.add(g);
+  return g;
+}
+const lentila = new THREE.MeshBasicMaterial({ color: CA.lentila });
+const sticla = new THREE.MeshBasicMaterial({ color: CA.lentila, transparent: true, opacity: 0.18, depthWrite: false });
 
 function modelPusca() {
   const g = new THREE.Group();
-  const negru = 0x2b2b33, gri = 0x4a4a55, accent = 0xf2a541;
-  piesa(g, 0.07, 0.09, 0.42, gri, 0, 0, -0.12);           // corpul
-  piesa(g, 0.035, 0.035, 0.3, negru, 0, 0.015, -0.47);    // țeava
-  piesa(g, 0.05, 0.14, 0.07, accent, 0, -0.1, -0.12);     // încărcătorul
-  piesa(g, 0.045, 0.1, 0.05, negru, 0, -0.08, 0.04);      // mânerul
-  piesa(g, 0.06, 0.08, 0.18, gri, 0, -0.01, 0.17);        // patul
-  piesa(g, 0.03, 0.035, 0.1, accent, 0, 0.06, -0.08);     // cătarea
-  g.userData = { sold: new THREE.Vector3(0.2, -0.19, -0.42), zoom: new THREE.Vector3(0, -0.077, -0.3), gura: -0.63 };
+  const accent = 0xf2a541;
+  piesa(g, 0.07, 0.07, 0.36, CA.otelInchis, 0, 0.01, -0.1, 40);        // corpul de sus
+  piesa(g, 0.065, 0.05, 0.22, CA.otel, 0, -0.045, -0.05, 30);          // corpul de jos
+  piesa(g, 0.076, 0.076, 0.26, CA.otel, 0, 0.005, -0.4, 30);           // apărătoarea de mână
+  for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) piesa(g, 0.004, 0.022, 0.035, CA.negru, sx * 0.039, 0.005, -0.32 - i * 0.055); // fante
+  piesa(g, 0.03, 0.03, 0.18, CA.otelInchis, 0, 0.015, -0.6, 60);       // țeava
+  piesa(g, 0.046, 0.046, 0.06, CA.negru, 0, 0.015, -0.71);             // frâna de gură
+  for (const sx of [-1, 1]) piesa(g, 0.004, 0.03, 0.012, CA.otel, sx * 0.024, 0.015, -0.71);
+  piesa(g, 0.03, 0.02, 0.03, CA.otelInchis, 0, 0.045, -0.48);          // cătarea din față
+  piesa(g, 0.012, 0.045, 0.012, CA.otelInchis, 0, 0.075, -0.48);
+  piesa(g, 0.03, 0.014, 0.34, CA.negru, 0, 0.052, -0.14);              // șina de sus
+  for (let i = 0; i < 9; i++) piesa(g, 0.036, 0.008, 0.012, CA.otelInchis, 0, 0.062, -0.29 + i * 0.038);
+  // luneta red-dot: o "fereastră" goală prin care te uiți, cu un punct roșu în mijloc
+  piesa(g, 0.05, 0.01, 0.075, CA.negru, 0, 0.068, -0.1);               // jos
+  piesa(g, 0.05, 0.01, 0.075, CA.negru, 0, 0.108, -0.1);               // sus
+  for (const sx of [-1, 1]) piesa(g, 0.008, 0.05, 0.075, CA.negru, sx * 0.021, 0.088, -0.1); // laterale
+  piesa(g, 0.052, 0.008, 0.06, accent, 0, 0.116, -0.1);
+  piesa(g, 0.034, 0.03, 0.002, sticla, 0, 0.088, -0.137);              // sticla
+  piesa(g, 0.004, 0.004, 0.002, M(0xff3030), 0, 0.088, -0.135);        // punctul roșu
+  const incarcator = grupLa(g, 0, -0.1, -0.15);                        // încărcătorul curbat
+  piesa(incarcator, 0.05, 0.1, 0.07, accent, 0, 0, 0);
+  piesa(incarcator, 0.05, 0.09, 0.068, accent, 0, -0.08, -0.025).rotation.x = -0.35;
+  piesa(incarcator, 0.054, 0.015, 0.072, CA.negru, 0, -0.125, -0.045).rotation.x = -0.35;
+  piesa(g, 0.045, 0.11, 0.055, CA.negru, 0, -0.1, 0.04).rotation.x = -0.25; // mânerul
+  piesa(g, 0.01, 0.01, 0.07, CA.otelInchis, 0, -0.09, -0.03);          // apărătoarea trăgaciului
+  piesa(g, 0.008, 0.028, 0.008, CA.otelDeschis, 0, -0.075, -0.035, 60); // trăgaciul
+  piesa(g, 0.04, 0.04, 0.12, CA.otelInchis, 0, -0.005, 0.15);          // tubul patului
+  piesa(g, 0.06, 0.09, 0.12, CA.otel, 0, -0.02, 0.26, 20);             // patul
+  piesa(g, 0.066, 0.1, 0.02, CA.negru, 0, -0.02, 0.33);
+  const mobil = piesa(g, 0.004, 0.026, 0.06, CA.otelDeschis, 0.037, 0.015, -0.08, 80); // capacul de evacuare
+  piesa(g, 0.02, 0.014, 0.03, CA.otelDeschis, 0.04, 0.03, 0.04, 80);   // maneta de armare
+  g.userData = {
+    sold: new THREE.Vector3(0.2, -0.19, -0.42), zoom: new THREE.Vector3(0, -0.09, -0.3), gura: -0.74,
+    mobil, cursa: 0.03, incarcator, port: new THREE.Vector3(0.045, 0.015, -0.08), tub: 'mic',
+  };
   return g;
 }
 
 function modelLuneta() {
   const g = new THREE.Group();
-  const negru = 0x24262b, corp = 0x2f4f4f, accent = 0x4ecdc4;
-  piesa(g, 0.07, 0.1, 0.5, corp, 0, 0, -0.15);            // corpul
-  piesa(g, 0.03, 0.03, 0.5, negru, 0, 0.02, -0.62);       // țeava lungă
-  piesa(g, 0.065, 0.065, 0.3, negru, 0, 0.09, -0.12);     // luneta
-  piesa(g, 0.07, 0.07, 0.02, accent, 0, 0.09, -0.28);     // lentila
-  piesa(g, 0.07, 0.12, 0.25, corp, 0, -0.02, 0.2);        // patul
-  piesa(g, 0.045, 0.1, 0.05, negru, 0, -0.08, 0.02);      // mânerul
-  piesa(g, 0.05, 0.08, 0.06, accent, 0, -0.08, -0.15);    // încărcătorul
-  g.userData = { sold: new THREE.Vector3(0.2, -0.2, -0.45), zoom: new THREE.Vector3(0, -0.09, -0.3), gura: -0.87 };
+  piesa(g, 0.065, 0.07, 0.3, CA.otelInchis, 0, 0, -0.08, 50);          // corpul
+  piesa(g, 0.03, 0.03, 0.55, CA.otelInchis, 0, 0.01, -0.5, 70);        // țeava lungă
+  piesa(g, 0.046, 0.046, 0.07, CA.negru, 0, 0.01, -0.8);               // gura
+  for (let i = 0; i < 3; i++) piesa(g, 0.048, 0.012, 0.012, CA.otel, 0, 0.01, -0.78 + i * 0.02);
+  piesa(g, 0.075, 0.07, 0.34, CA.lemn, 0, -0.025, -0.33);              // lemnul din față
+  piesa(g, 0.07, 0.1, 0.3, CA.lemn, 0, -0.03, 0.2);                    // patul de lemn
+  piesa(g, 0.06, 0.03, 0.14, CA.lemnInchis, 0, 0.035, 0.2);            // sprijinul pentru obraz
+  piesa(g, 0.072, 0.12, 0.025, CA.negru, 0, -0.03, 0.36);              // talpa patului
+  piesa(g, 0.05, 0.1, 0.05, CA.lemn, 0, -0.085, 0.03).rotation.x = -0.3; // mânerul
+  piesa(g, 0.01, 0.01, 0.06, CA.otelInchis, 0, -0.075, -0.06);         // apărătoarea trăgaciului
+  piesa(g, 0.008, 0.025, 0.008, CA.alama, 0, -0.06, -0.06, 80);
+  // luneta mare
+  piesa(g, 0.055, 0.055, 0.32, CA.negru, 0, 0.088, -0.1, 30);
+  piesa(g, 0.076, 0.076, 0.07, CA.negru, 0, 0.088, -0.27, 30);
+  piesa(g, 0.068, 0.068, 0.05, CA.negru, 0, 0.088, 0.07, 30);
+  piesa(g, 0.062, 0.062, 0.004, lentila, 0, 0.088, -0.306);
+  piesa(g, 0.05, 0.05, 0.004, lentila, 0, 0.088, 0.096);
+  piesa(g, 0.03, 0.03, 0.03, CA.otel, 0, 0.128, -0.1, 50);             // rotițele de reglaj
+  piesa(g, 0.03, 0.03, 0.03, CA.otel, 0.042, 0.088, -0.1, 50);
+  piesa(g, 0.078, 0.01, 0.01, CA.alama, 0, 0.088, -0.235, 80);         // inel de alamă
+  for (const z of [-0.2, 0.0]) piesa(g, 0.04, 0.035, 0.03, CA.otel, 0, 0.048, z, 40); // suporturile
+  const mobil = grupLa(g, 0, 0, 0);                                     // închizătorul (se trage înapoi)
+  piesa(mobil, 0.06, 0.015, 0.015, CA.otelDeschis, 0.05, 0.015, 0.02, 80);
+  piesa(mobil, 0.026, 0.026, 0.026, CA.otelDeschis, 0.085, 0.0, 0.02, 80);
+  const incarcator = grupLa(g, 0, -0.075, -0.14);
+  piesa(incarcator, 0.05, 0.06, 0.08, CA.negru, 0, 0, 0);
+  for (const sx of [-1, 1]) piesa(g, 0.012, 0.012, 0.2, CA.otel, sx * 0.025, -0.07, -0.5); // bipiedul strâns
+  g.userData = {
+    sold: new THREE.Vector3(0.2, -0.2, -0.45), zoom: new THREE.Vector3(0, -0.09, -0.3), gura: -0.84,
+    mobil, cursa: 0.07, incarcator, port: new THREE.Vector3(0.045, 0.02, -0.02), tub: 'mare',
+  };
   return g;
 }
 
 function modelMitraliera() {
   const g = new THREE.Group();
-  const negru = 0x24262b, corp = 0x3a3f4a, accent = 0x7bc67e;
-  piesa(g, 0.07, 0.09, 0.3, corp, 0, 0, -0.08);           // corpul scurt
-  piesa(g, 0.03, 0.03, 0.14, negru, 0, 0.015, -0.3);      // țeava scurtă
-  piesa(g, 0.045, 0.2, 0.06, accent, 0, -0.13, -0.08);    // încărcător lung
-  piesa(g, 0.045, 0.1, 0.05, negru, 0, -0.08, 0.04);      // mânerul
-  piesa(g, 0.05, 0.06, 0.12, corp, 0, 0, 0.13);           // pat mic
-  piesa(g, 0.03, 0.03, 0.06, accent, 0, 0.06, -0.05);     // cătarea
-  g.userData = { sold: new THREE.Vector3(0.19, -0.18, -0.38), zoom: new THREE.Vector3(0, -0.075, -0.28), gura: -0.38 };
+  const accent = 0x7bc67e;
+  piesa(g, 0.07, 0.085, 0.28, CA.otel, 0, 0, -0.07, 30);               // corpul
+  piesa(g, 0.06, 0.02, 0.24, CA.otelInchis, 0, 0.05, -0.07, 40);       // capacul de sus
+  piesa(g, 0.052, 0.052, 0.12, CA.otelInchis, 0, 0.01, -0.27, 40);     // apărătoarea țevii
+  for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) piesa(g, 0.004, 0.016, 0.016, CA.negru, sx * 0.027, 0.01, -0.235 - i * 0.032);
+  piesa(g, 0.042, 0.042, 0.06, CA.negru, 0, 0.01, -0.36);              // gura
+  piesa(g, 0.044, 0.008, 0.062, accent, 0, 0.01, -0.36);
+  const incarcator = grupLa(g, 0, -0.13, -0.1);                        // încărcătorul lung
+  piesa(incarcator, 0.045, 0.2, 0.055, accent, 0, 0, 0);
+  piesa(incarcator, 0.05, 0.02, 0.06, CA.negru, 0, -0.105, 0);
+  for (let i = 0; i < 4; i++) piesa(incarcator, 0.047, 0.008, 0.04, CA.otelInchis, 0, 0.06 - i * 0.04, 0);
+  piesa(g, 0.045, 0.1, 0.05, CA.negru, 0, -0.085, 0.05).rotation.x = -0.2; // mânerul
+  piesa(g, 0.01, 0.01, 0.06, CA.otelInchis, 0, -0.06, -0.01);
+  piesa(g, 0.008, 0.025, 0.008, CA.otelDeschis, 0, -0.05, -0.01, 60);
+  for (const sx of [-1, 1]) piesa(g, 0.012, 0.012, 0.16, CA.otelDeschis, sx * 0.025, 0, 0.15, 60); // patul pliabil
+  piesa(g, 0.065, 0.07, 0.015, CA.negru, 0, -0.01, 0.23);
+  for (const sx of [-1, 1]) piesa(g, 0.01, 0.03, 0.015, CA.otelInchis, sx * 0.014, 0.075, 0.02); // cătarea din spate
+  piesa(g, 0.012, 0.035, 0.012, CA.otelInchis, 0, 0.075, -0.18);       // cătarea din față
+  const mobil = piesa(g, 0.022, 0.02, 0.04, CA.otelDeschis, 0, 0.065, -0.03, 80); // maneta
+  g.userData = {
+    sold: new THREE.Vector3(0.19, -0.18, -0.38), zoom: new THREE.Vector3(0, -0.08, -0.28), gura: -0.39,
+    mobil, cursa: 0.025, incarcator, port: new THREE.Vector3(0.04, 0.02, -0.05), tub: 'mic',
+  };
   return g;
 }
 
 function modelAlice() {
   const g = new THREE.Group();
-  const negru = 0x2a2a2a, lemn = 0x6b4226, lemnDeschis = 0x8b5a3c;
-  piesa(g, 0.08, 0.1, 0.35, negru, 0, 0, -0.05);          // corpul
-  piesa(g, 0.05, 0.05, 0.45, negru, 0, 0.02, -0.4);       // țeava groasă
-  piesa(g, 0.07, 0.06, 0.18, lemnDeschis, 0, -0.04, -0.35); // pompa
-  piesa(g, 0.07, 0.11, 0.25, lemn, 0, -0.02, 0.22);       // patul de lemn
-  piesa(g, 0.045, 0.1, 0.05, lemn, 0, -0.08, 0.06);       // mânerul
-  piesa(g, 0.02, 0.025, 0.02, 0xe05a47, 0, 0.055, -0.6);  // cătarea roșie
-  g.userData = { sold: new THREE.Vector3(0.21, -0.2, -0.42), zoom: new THREE.Vector3(0, -0.067, -0.32), gura: -0.63 };
+  piesa(g, 0.075, 0.09, 0.26, CA.otelInchis, 0, 0, -0.02, 50);         // corpul
+  for (const sx of [-1, 1]) piesa(g, 0.004, 0.04, 0.14, CA.alama, sx * 0.039, 0.005, -0.02, 80); // gravuri de alamă
+  piesa(g, 0.045, 0.045, 0.5, CA.otelInchis, 0, 0.025, -0.38, 70);     // țeava groasă
+  piesa(g, 0.04, 0.04, 0.42, CA.otel, 0, -0.025, -0.34, 40);           // tubul cu cartușe
+  piesa(g, 0.05, 0.1, 0.03, CA.negru, 0, 0, -0.56);                    // clema
+  piesa(g, 0.015, 0.01, 0.48, CA.negru, 0, 0.052, -0.38);              // nervura de sus
+  piesa(g, 0.016, 0.016, 0.016, CA.alama, 0, 0.064, -0.61, 80);        // cătarea de alamă
+  const mobil = grupLa(g, 0, -0.03, -0.33);                            // pompa
+  piesa(mobil, 0.07, 0.06, 0.17, CA.lemn, 0, 0, 0);
+  for (let i = 0; i < 4; i++) piesa(mobil, 0.072, 0.008, 0.012, CA.lemnInchis, 0, -0.01, -0.06 + i * 0.04);
+  piesa(g, 0.055, 0.09, 0.07, CA.lemn, 0, -0.06, 0.09);                // gâtul patului
+  const pat = piesa(g, 0.07, 0.1, 0.26, CA.lemn, 0, -0.04, 0.24);      // patul de lemn
+  pat.rotation.x = 0.08;
+  piesa(g, 0.072, 0.11, 0.022, CA.negru, 0, -0.055, 0.37);
+  piesa(g, 0.01, 0.01, 0.06, CA.otelInchis, 0, -0.065, 0.02);
+  piesa(g, 0.008, 0.025, 0.008, CA.alama, 0, -0.05, 0.02, 80);
+  for (let i = 0; i < 4; i++) {                                        // cartușe de rezervă pe pat
+    piesa(g, 0.016, 0.036, 0.022, 0xc0392b, 0.043, -0.02, 0.17 + i * 0.03);
+    piesa(g, 0.017, 0.012, 0.023, CA.alama, 0.043, -0.044, 0.17 + i * 0.03, 80);
+  }
+  g.userData = {
+    sold: new THREE.Vector3(0.21, -0.2, -0.42), zoom: new THREE.Vector3(0, -0.072, -0.32), gura: -0.63,
+    mobil, cursa: 0.08, incarcator: null, port: new THREE.Vector3(0.045, 0.01, -0.03), tub: 'alice',
+  };
   return g;
 }
 
 function modelPistol() {
   const g = new THREE.Group();
-  const negru = 0x2b2b33, accent = 0xd96c9b;
-  piesa(g, 0.05, 0.06, 0.22, negru, 0, 0.02, -0.12);      // țeava + corpul
-  const maner = piesa(g, 0.045, 0.13, 0.06, accent, 0, -0.07, -0.03); // mânerul colorat
+  const accent = 0xd96c9b;
+  piesa(g, 0.045, 0.04, 0.17, CA.otelInchis, 0, -0.005, -0.1, 30);     // rama
+  const mobil = grupLa(g, 0, 0, 0);                                    // culisa (sare înapoi la foc)
+  piesa(mobil, 0.05, 0.045, 0.2, CA.otelDeschis, 0, 0.035, -0.1, 90);
+  for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) piesa(mobil, 0.004, 0.035, 0.006, CA.otelInchis, sx * 0.026, 0.035, -0.02 + i * 0.012);
+  piesa(mobil, 0.052, 0.014, 0.03, CA.negru, 0, 0.048, -0.08);         // fereastra de evacuare
+  piesa(mobil, 0.01, 0.015, 0.01, CA.otelInchis, 0, 0.065, -0.19);     // cătarea din față
+  for (const sx of [-1, 1]) piesa(mobil, 0.01, 0.015, 0.01, CA.otelInchis, sx * 0.013, 0.065, -0.01);
+  piesa(g, 0.024, 0.024, 0.01, CA.negru, 0, 0.035, -0.202);            // gura țevii
+  const maner = piesa(g, 0.045, 0.12, 0.065, accent, 0, -0.08, -0.02); // mânerul colorat
   maner.rotation.x = -0.25;
-  piesa(g, 0.015, 0.02, 0.02, accent, 0, 0.06, -0.21);    // cătarea
-  g.userData = { sold: new THREE.Vector3(0.17, -0.17, -0.38), zoom: new THREE.Vector3(0, -0.06, -0.3), gura: -0.24 };
+  const placa = piesa(g, 0.05, 0.016, 0.07, CA.negru, 0, -0.14, 0.0);
+  placa.rotation.x = -0.25;
+  piesa(g, 0.012, 0.01, 0.06, CA.otelInchis, 0, -0.045, -0.08);        // apărătoarea trăgaciului
+  piesa(g, 0.012, 0.03, 0.01, CA.otelInchis, 0, -0.033, -0.11);
+  piesa(g, 0.008, 0.025, 0.008, CA.alama, 0, -0.035, -0.07, 80);       // trăgaciul
+  piesa(g, 0.015, 0.025, 0.015, CA.otelInchis, 0, 0.05, 0.005);        // cocoșul
+  g.userData = {
+    sold: new THREE.Vector3(0.17, -0.17, -0.38), zoom: new THREE.Vector3(0, -0.072, -0.3), gura: -0.21,
+    mobil, cursa: 0.045, incarcator: null, port: new THREE.Vector3(0.03, 0.05, -0.08), tub: 'mic',
+  };
   return g;
 }
 
@@ -199,13 +319,13 @@ const matMana = new THREE.MeshLambertMaterial({ color: 0xffffff });
 const matManeca = new THREE.MeshLambertMaterial({ color: 0xffffff });
 // unde stau mâinile pe fiecare armă: [mâna care trage, mâna care sprijină]
 const MAINI = [
-  [[0, -0.075, 0.05], [0, -0.06, -0.3]],    // RIFLE
-  [[0, -0.075, 0.03], [0, -0.06, -0.36]],   // SNIPER
-  [[0, -0.075, 0.05], [0, -0.06, -0.2]],    // SMG
-  [[0, -0.075, 0.07], [0, -0.075, -0.35]],  // SHOTGUN
+  [[0, -0.09, 0.04], [0, -0.06, -0.38]],    // RIFLE
+  [[0, -0.09, 0.03], [0, -0.075, -0.36]],   // SNIPER
+  [[0, -0.09, 0.05], [0, -0.04, -0.27]],    // SMG
+  [[0, -0.09, 0.08], [0, -0.065, -0.33]],   // SHOTGUN (a doua mână stă pe pompă)
   [[0, -0.09, -0.01], [-0.035, -0.11, -0.03]], // PISTOL
 ];
-function mana(model, poz, rotireY) {
+function mana(parinte, poz, rotireY) {
   const pivot = new THREE.Group();
   pivot.rotation.order = 'YXZ';
   pivot.position.set(...poz);
@@ -214,12 +334,44 @@ function mana(model, poz, rotireY) {
   const maneca = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.4), matManeca);
   maneca.position.z = 0.23;
   pivot.add(palma, maneca);
-  model.add(pivot);
+  parinte.add(pivot);
 }
 modeleArme.forEach((m, i) => {
+  const D = m.userData;
+  D.mobilBaza = D.mobil.position.z; // de aici pleacă piesa care se mișcă
+  if (D.incarcator) D.incarcatorBaza = D.incarcator.position.clone();
   mana(m, MAINI[i][0], 0.25);
-  mana(m, MAINI[i][1], -0.6);
+  if (i === 3) {
+    // la shotgun, mâna stă pe pompă și se mișcă odată cu ea
+    const p = MAINI[i][1];
+    mana(D.mobil, [p[0], p[1] - D.mobil.position.y, p[2] - D.mobil.position.z], -0.6);
+  } else {
+    mana(m, MAINI[i][1], -0.6);
+  }
 });
+
+// ---------- Tuburile de cartuș care sar din armă ----------
+const tuburi = [];
+const geoTub = { mic: new THREE.BoxGeometry(0.012, 0.012, 0.03), mare: new THREE.BoxGeometry(0.016, 0.016, 0.045), alice: new THREE.BoxGeometry(0.022, 0.022, 0.05) };
+function scoateTub(model) {
+  const D = model.userData;
+  model.updateMatrixWorld(true);
+  const tub = new THREE.Mesh(geoTub[D.tub], M(D.tub === 'alice' ? 0xc0392b : CA.alama, 80));
+  tub.position.copy(model.localToWorld(D.port.clone())); // cameraArma stă în origine, deci "lume" = ecran
+  scenaArma.add(tub);
+  tuburi.push({ mesh: tub, vel: new THREE.Vector3(0.9 + Math.random() * 0.5, 1.1 + Math.random() * 0.5, 0.2), viata: 0.6 });
+}
+function actualizeazaTuburi(dt) {
+  for (let i = tuburi.length - 1; i >= 0; i--) {
+    const t = tuburi[i];
+    t.viata -= dt;
+    t.vel.y -= 7 * dt;
+    t.mesh.position.addScaledVector(t.vel, dt);
+    t.mesh.rotation.x += dt * 18;
+    t.mesh.rotation.y += dt * 11;
+    if (t.viata <= 0) { scenaArma.remove(t.mesh); tuburi.splice(i, 1); }
+  }
+}
 function actualizeazaMaini() {
   matMana.color.set(OPTIUNI_PERSONAJ[1].valori[aspectMeu[1]]);
   matManeca.color.set(OPTIUNI_PERSONAJ[4].valori[aspectMeu[4]]);
@@ -422,6 +574,7 @@ function trage() {
 
   sunet(a.sunet);
   alerteazaBoti(jucator.poz);
+  if (!(a.luneta && zoomProcent > 0.85)) scoateTub(modeleArme[armaCurenta]);
 
   if (s.munitie === 0) reincarca();
 }
@@ -466,11 +619,22 @@ function actualizeazaArme(dt) {
   model.position.z += reculVizual;
 
   let rotX = reculVizual * 2;
+  const D = model.userData;
   if (seReincarca) {
     const p = 1 - timpReincarcare / a.reincarcare;
     rotX -= Math.sin(p * Math.PI) * 0.7;
     model.position.y -= Math.sin(p * Math.PI) * 0.1;
+    // încărcătorul iese pe jos, apoi intră unul nou
+    if (D.incarcator) D.incarcator.position.y = D.incarcatorBaza.y - Math.pow(Math.sin(p * Math.PI), 0.6) * 0.35;
+  } else if (D.incarcator) {
+    D.incarcator.position.copy(D.incarcatorBaza);
   }
+
+  // piesa care se mișcă la fiecare foc: închizătorul, pompa sau culisa
+  const durataCiclu = Math.min(a.cadenta * 0.85, 0.55);
+  const t = (timpJoc - s.ultimaTragere) / durataCiclu;
+  D.mobil.position.z = D.mobilBaza + (t >= 0 && t < 1 ? Math.sin(t * Math.PI) * D.cursa : 0);
+  actualizeazaTuburi(dt);
   if (schimbare > 0) model.position.y -= schimbare * 0.8;
   if (jucator.mort) model.position.y -= 0.5;
   model.rotation.x = rotX;

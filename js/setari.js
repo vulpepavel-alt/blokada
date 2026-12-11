@@ -44,6 +44,12 @@ const SETARI = {
   },
 
   reapariere: 3, // secunde până reapari după ce mori
+
+  retea: {
+    // Adresa de unde luăm datele pentru un releu TURN (ajută când rețelele blochează conexiunea directă).
+    // Ex: 'https://NUMELE-TAU.metered.live/api/v1/turn/credentials?apiKey=CHEIA'  (gol = fără releu)
+    adresaTurn: '',
+  },
 };
 
 // Timpul total de joc, în secunde (îl folosesc mai multe fișiere)
